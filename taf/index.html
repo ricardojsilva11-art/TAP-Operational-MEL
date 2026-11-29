@@ -832,7 +832,7 @@ function rwyForecast(r, slots){
   r.res.forEach((x, k) => {
     if (!x.state) return;
     let u = rwyInUse(r.icao, x.state.wind), key;
-    if (u && u.calm && x.state.lastDir){ const u2 = rwyInUse(r.icao, x.state.lastDir); key = u2 && !u2.calm ? u2.ids + " (VRB)" : "CALM"; }
+    if (u && u.calm){ const R = minimaRwy(r.icao, x.state.wind); key = R ? R.rw + " (VRB/calmo)" : "CALM"; }   /* melhores ajudas */
     else key = !u ? "?" : u.calm ? "CALM" : u.ids;
     const last = runs[runs.length - 1];
     if (last && last.key === key && last.end === slots[k]){ last.end = slots[k] + HOUR; last.us.push(u); }
@@ -1313,12 +1313,11 @@ const RWY_MINIMA = {
   LPPD: {"30": [450, 2000], "12": [720, 3100]},
   LPLA: {"15": [450, 1800], "33": [580, 2000]}
 };
-/* pista usada para os mínimos: a estimada pelo vento; com vento calmo/VRB ou sem vento, a de mínimos mais baixos */
+/* pista usada para os mínimos: a estimada pelo vento; com vento calmo/VRB ou sem vento, a de melhores ajudas (mínimos mais baixos) */
 function minimaRwy(icao, wind, lastDir){
   const M = RWY_MINIMA[icao]; if (!M) return null;
   let u = rwyInUse(icao, wind), kept = false;
-  // vento calmo/VRB: mantém a pista do último vento com direção
-  if ((!u || u.calm) && lastDir){ const u2 = rwyInUse(icao, lastDir); if (u2 && !u2.calm){ u = u2; kept = true; } }
+  // vento calmo/VRB: usa a pista com melhores ajudas (mínimos mais baixos), não a do último vento com direção
   let rw = u && !u.calm ? (u.ids.split("/").filter(x => M[x]).sort((a, b) => M[a][1] - M[b][1] || M[a][0] - M[b][0])[0] || null) : null;
   const est = !!rw && !kept;
   if (kept && rw) return {rw, cmin: M[rw][0], vmin: M[rw][1], est: false, kept: true};
@@ -1341,7 +1340,7 @@ function rvacCheck(icao, st){
       const lowB = cB ? (st.clouds || []).find(k => (k.amt === "BKN" || k.amt === "OVC" || k.amt === "VV") && k.h === c) : null;
       const whatB = [cB ? (lowB && lowB.tok ? lowB.tok : c + "FT") : "", vB ? String(v).padStart(4, "0") + "M" : ""].filter(Boolean).join(" ");
       return {code: "BMIN", short: "BELOW MIN", short2: "RWY" + R.rw, rw: R.rw, what: whatB,
-        txt: `BELOW MIN RWY ${R.rw}${R.est ? "" : R.kept ? " (VRB/calmo, mantém pista)" : " (vento calmo)"} · mín ${B[0]} ft / ${B[1]} m · ${whatB}`};
+        txt: `BELOW MIN RWY ${R.rw}${R.est ? "" : " (VRB/calmo · pista com melhores ajudas)"} · mín ${B[0]} ft / ${B[1]} m · ${whatB}`};
     }
   }
   const cHit = c != null && c <= R.cmin, vHit = v != null && v <= R.vmin;
@@ -1349,7 +1348,7 @@ function rvacCheck(icao, st){
   const low = cHit ? (st.clouds || []).find(k => (k.amt === "BKN" || k.amt === "OVC" || k.amt === "VV") && k.h === c) : null;
   const what = [cHit ? (low && low.tok ? low.tok : c + "FT") : "", vHit ? String(v).padStart(4, "0") + "M" : ""].filter(Boolean).join(" ");
   return {code: "RVAC", short: "RVAC", short2: "RWY" + R.rw, rw: R.rw, what,
-    txt: `RVAC RWY ${R.rw}${R.est ? "" : R.kept ? " (VRB/calmo, mantém pista)" : " (vento calmo)"} · mín ${R.cmin} ft / ${R.vmin} m · ${what}`};
+    txt: `RVAC RWY ${R.rw}${R.est ? "" : " (VRB/calmo · pista com melhores ajudas)"} · mín ${R.cmin} ft / ${R.vmin} m · ${what}`};
 }
 /* vento cruzado acima do limite (com rajada) na pista mais favorável → comandante obrigatório */
 function captCheck(icao, w){

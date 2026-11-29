@@ -529,3 +529,15 @@ def test_limites_vento_lpma_carta_lido(browser, server, mock):
     assert 'RWY 23' in f.evaluate("ldgLimit('LPMA',160).label") and 'RWY 05' in f.evaluate("ldgLimit('LPMA',125).label")
     assert not errors
     ctx.close()
+
+
+def test_vento_variavel_usa_pista_com_melhores_ajudas(browser, server, mock):
+    ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
+    f = taf_frame(page)
+    # LPPR: com 340/10 seria a RWY 35; com VRB02KT (mesmo depois de 34010KT) passa à RWY 17 (CAT II, melhores ajudas)
+    assert f.evaluate("minimaRwy('LPPR',{tok:'34010KT',spd:10}).rw") == '35'
+    assert f.evaluate("minimaRwy('LPPR',{tok:'VRB02KT',spd:2},{tok:'34010KT',spd:10}).rw") == '17'
+    r = f.evaluate("(()=>{const x=rvacCheck('LPPR',{wind:{tok:'VRB02KT',spd:2},lastDir:{tok:'34010KT',spd:10},clouds:[{amt:'BKN',h:200,tok:'BKN002'}],vis:2000});return x&&[x.code,x.rw]})()")
+    assert r is None or (r[0] != 'BMIN' and r[1] == '17')
+    assert not errors
+    ctx.close()
