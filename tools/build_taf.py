@@ -382,13 +382,15 @@ function fltDate(line){
 }
 function parseFlights(txt){
   const now = Date.now(), d = new Date(), day = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-  const out = [], bad = [], outside = new Set(), seen = new Set();
+  const out = [], bad = [], outside = new Set(), seen = new Set(), cnl = new Set();
   let curDay = null; /* data do cabeçalho (ex.: "Daily flight list 22NOV26"), para as linhas sem data */
   for (const raw of String(txt || "").split(/\r?\n/)){
     const line0 = raw.trim(); if (!line0) continue;
     const dt = fltDate(line0), line = dt ? dt.rest : line0;
     const fm = /\b(TP|TAP)\s*0*(\d{1,4}[A-Z]?)\b/i.exec(line);
     if (!fm){ if (dt) curDay = dt.day; continue; }
+    /* voos cancelados (estado CNL/CNX/CANCELLED) não contam */
+    if (/\b(CNL|CNX|CANC(?:EL+ED)?)\b/i.test(line)){ cnl.add("TP" + fm[2].toUpperCase()); continue; }
     const fDay = dt ? dt.day : curDay;
     const num = fm[2].replace(/[A-Z]$/i, "");
     const rest = (line.slice(0, fm.index) + " " + line.slice(fm.index + fm[0].length)).replace(new RegExp("(^|[^\\d:])0*" + num + "(?![\\d:])", "g"), "$1 ");
@@ -431,7 +433,7 @@ function parseFlights(txt){
     const key = fl + "|" + aps[0] + "|" + std; if (seen.has(key)) continue; seen.add(key);
     out.push({fl, org: aps[0], dst: aps[1], std, sta, etd, eta});
   }
-  return {flights: out, bad, outside: [...outside]};
+  return {flights: out, bad, outside: [...outside], cnl: [...cnl]};
 }
 /* o alerta mais grave de um conjunto de alertas (mesmas regras do relatório) */
 function alertOf(its){
@@ -738,6 +740,7 @@ function renderFlights(){
   if (st && st.name) parts.push(esc(st.name) + (st.at ? " · carregado às " + hm(st.at) : ""));
   if (P.flights.length) parts.push(`${P.flights.length} voos lidos · ${P.flights.filter(f => f.landed).length} já aterraram · <b>${nAff} afetados</b>`);
   if (P.outside.length) parts.push(`fora da lista do TAF: ${esc(P.outside.join(", "))}`);
+  if ((P.cnl || []).length) parts.push(`${P.cnl.length} cancelado${P.cnl.length > 1 ? "s" : ""} (CNL) ignorado${P.cnl.length > 1 ? "s" : ""}`);
   { const mi = P.flights.filter(f => f.miss); if (mi.length) parts.push(`<span style="color:#b26a00;font-weight:700">⚠ ${mi.length} ${mi.length === 1 ? "voo com rota que não está" : "voos com rotas que não estão"} na tabela de tempos de bloco (ETA pela distância): ${mi.map(f => esc(f.fl + " " + apIata(f.org) + "→" + apIata(f.dst))).join(", ")}</span>`); }
   if (P.bad.length) parts.push(`${P.bad.length} linhas com voo não reconhecidas`);
   $("#fltInfo").innerHTML = parts.join(" · ");

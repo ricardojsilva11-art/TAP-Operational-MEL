@@ -545,3 +545,17 @@ def test_vento_variavel_usa_pista_com_melhores_ajudas(browser, server, mock):
     assert r is None or (r[0] != 'BMIN' and r[1] == '17')
     assert not errors
     ctx.close()
+
+
+def test_lista_ignora_voos_cancelados(browser, server, mock):
+    ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
+    f = taf_frame(page)
+    txt = """Time Team User AL FLT ATC C/S Day DEP DEST ACFT STD ETD AIR CTOT Status
+0820 -        LM   TP   875   TAP8RT   29     FLR LIS       CSTPT 291120 29XXXX          .... CNL
+1430 -        PS   TP   261   TAP261   29     LIS YUL       CSTXH 291730 29XXXX   1748   .... CNL
+2220 -        PC   TP   072   TAP072   30     GIG LIS       CSTUO 300105 300120E 0157    .... FP:3 B:0
+0410 -        AD   TP 1010    TAP10MD 30      LIS MAD       CSTPQ 300710          0851   0853 FP:3 B:0"""
+    P = f.evaluate("t=>{const P=parseFlights(t);return {fl:P.flights.map(x=>x.fl),cnl:P.cnl}}", txt)
+    assert P['fl'] == ['TP72', 'TP1010'] and sorted(P['cnl']) == ['TP261', 'TP875']
+    assert not errors
+    ctx.close()
