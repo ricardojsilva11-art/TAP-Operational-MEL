@@ -484,6 +484,10 @@ def test_relatorio_so_destinos_com_voos_afetados(browser, server, mock):
     html = f.evaluate('reportText().copyHtml')                  # tabela copiada sem larguras fixas (o Word ajusta)
     assert 'table-layout' not in html and 'width="85%"' in html and 'TP1353' in html
     assert f.evaluate("repFltLines('TP1, TP2, TP3, TP4, TP5')") == 'TP1, TP2, TP3,<br>TP4, TP5'
+    f.uncheck('#repCol')                                       # tabela sem a coluna VOOS
+    assert 'VOOS' not in f.evaluate('reportText().copyHtml') and 'TP1353' not in f.input_value('#repText')
+    f.check('#repCol')
+    assert 'VOOS' in f.evaluate('reportText().copyHtml')
     f.uncheck('#repFlt')
     assert len(linhas()) == len(antes)
     assert not errors
