@@ -489,7 +489,7 @@ def test_relatorio_so_destinos_com_voos_afetados(browser, server, mock):
     f.check('#repCol')
     assert 'FLIGHTS' in f.evaluate('reportText().copyHtml')
     h = f.evaluate('reportText().copyHtml')
-    assert all(x in h for x in ('AIRPORT', 'PERIOD<br>(UTC)', 'CONDITION', 'ALERT')) and 'AEROPORTO' not in h
+    assert all(x in h for x in ('AIRPORT', 'TIME (UTC)', 'CONDITION', 'ALERT')) and 'AEROPORTO' not in h
     f.uncheck('#repFlt')
     assert len(linhas()) == len(antes)
     assert not errors

@@ -811,7 +811,7 @@ s = rep(s, 'function closeReport(){', FLT_JS)
 # 3j) Relatório: com uma lista de voos carregada, coluna VOOS na mesma linha do aeroporto (voos por aterrar cuja
 #     chegada cai no período do alerta; conta da ETA até 1 h depois)
 s = rep(s, 'const REP_COLS = ["AEROPORTO", "PERÍODO (UTC)", "CONDIÇÃO", "ALERTA"];\nconst repCells = r => [icIata(r.icao), r.per, r.cond, r.full];',
-        """const REP_COLS_BASE = ["AIRPORT", "PERIOD (UTC)", "CONDITION", "ALERT"];
+        """const REP_COLS_BASE = ["AIRPORT", "TIME (UTC)", "CONDITION", "ALERT"];
 let REP_COLS = REP_COLS_BASE;
 const repCells = r => { const c = [icIata(r.icao), r.per, r.cond, r.full]; if (REP_COLS.length > 4) c.push(repFlights(r)); return c; };
 function fltData(){
@@ -966,9 +966,9 @@ s = rep(s, '  } else if (d.type === "taf-favs"){\n', '  } else if (d.type === "t
 
 # 3l. tabela do relatório (cópia para Word/Outlook/Teams): tabela "natural", sem larguras fixas, para o Word a poder
 #     ajustar (Ajuste automático / arrastar as colunas) como antes; a linha da zona ocupa todas as colunas e os voos
-#     vão 3 por linha dentro da coluna VOOS (tabela a 85% da caixa, colunas em %), os alertas "A / B" partem em duas linhas e o PERÍODO (UTC) em duas, para a coluna não alargar a tabela
+#     vão 3 por linha dentro da coluna VOOS (tabela a 85% da caixa, colunas em %), os alertas "A / B" partem em duas linhas, para a coluna não alargar a tabela
 s = rep(s, '? `<table style="border-collapse:collapse;font-size:10.5pt"><tr>${REP_COLS.map(h => `<th style="border:1px solid #999;background:#e8e8e8;padding:3px 8px;text-align:left">${esc(h)}</th>`).join("")}</tr>` +',
-  '? `<table width="85%" style="border-collapse:collapse;font-size:10pt;width:85%"><tr>${REP_COLS.map((h, i) => `<th width="${repPct()[i]}%" style="width:${repPct()[i]}%;border:1px solid #999;background:#e8e8e8;padding:3px 5px;text-align:left;vertical-align:bottom">${esc(h).replace(" (UTC)", "<br>(UTC)")}</th>`).join("")}</tr>` +')
+  '? `<table width="85%" style="border-collapse:collapse;font-size:10pt;width:85%"><tr>${REP_COLS.map((h, i) => `<th width="${repPct()[i]}%" style="width:${repPct()[i]}%;border:1px solid #999;background:#e8e8e8;padding:3px 5px;text-align:left;vertical-align:bottom">${esc(h)}</th>`).join("")}</tr>` +')
 s = rep(s, '`<tr><td colspan="4" style="border:1px solid #999;background:#d9e7f2;padding:3px 8px;font-weight:bold">${REP_ZONE_NAME[z]}</td></tr>`',
   '`<tr><td colspan="${REP_COLS.length}" style="border:1px solid #999;background:#d9e7f2;padding:3px 5px;font-weight:bold">${REP_ZONE_NAME[z]}</td></tr>`')
 s = rep(s, '`<td style="border:1px solid #999;padding:3px 8px;white-space:nowrap${i === 1 || i === 3 ? ";font-weight:bold" : ""}${i === 2 ? ";font-family:Consolas,monospace" : ""};vertical-align:top">${esc(c).replace(/\\n/g, "<br>")}</td>`',

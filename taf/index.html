@@ -2556,7 +2556,7 @@ function repFullName(name, toks){
   }
   return REP_FULL[name] || name;
 }
-const REP_COLS_BASE = ["AIRPORT", "PERIOD (UTC)", "CONDITION", "ALERT"];
+const REP_COLS_BASE = ["AIRPORT", "TIME (UTC)", "CONDITION", "ALERT"];
 let REP_COLS = REP_COLS_BASE;
 const repCells = r => { const c = [icIata(r.icao), r.per, r.cond, r.full]; if (REP_COLS.length > 4) c.push(repFlights(r)); return c; };
 function fltData(){
@@ -2620,7 +2620,7 @@ function reportText(){
   if (cells.length){ out.push("", line(REP_COLS), line(W.map(w => "-".repeat(w)))); let zz = -1; B.rows.forEach((r, k) => { const z = repZone(r.icao); if (z !== zz){ if (zz !== -1) out.push(""); out.push("== " + REP_ZONE_NAME[z] + " =="); zz = z; } { const parts = cells[k].map(x => String(x).split("\n")), nl = Math.max(...parts.map(q => q.length)); for (let j = 0; j < nl; j++) out.push(line(parts.map(q => q[j] || ""))); } }); }
   const nHead = (early ? 3 : 2) + 1; /* linhas do cabeçalho: não vão na cópia */
   const tbl = (cells.length
-      ? `<table width="85%" style="border-collapse:collapse;font-size:10pt;width:85%"><tr>${REP_COLS.map((h, i) => `<th width="${repPct()[i]}%" style="width:${repPct()[i]}%;border:1px solid #999;background:#e8e8e8;padding:3px 5px;text-align:left;vertical-align:bottom">${esc(h).replace(" (UTC)", "<br>(UTC)")}</th>`).join("")}</tr>` +
+      ? `<table width="85%" style="border-collapse:collapse;font-size:10pt;width:85%"><tr>${REP_COLS.map((h, i) => `<th width="${repPct()[i]}%" style="width:${repPct()[i]}%;border:1px solid #999;background:#e8e8e8;padding:3px 5px;text-align:left;vertical-align:bottom">${esc(h)}</th>`).join("")}</tr>` +
         cells.map((r, k) => { const z = repZone(B.rows[k].icao), zh = k === 0 || repZone(B.rows[k - 1].icao) !== z ? `<tr><td colspan="${REP_COLS.length}" style="border:1px solid #999;background:#d9e7f2;padding:3px 5px;font-weight:bold">${REP_ZONE_NAME[z]}</td></tr>` : ""; return zh + `<tr>${r.map((c, i) => `<td width="${repPct()[i]}%" style="width:${repPct()[i]}%;border:1px solid #999;padding:3px 5px;${i <= 1 ? "white-space:nowrap" : ""}${i === 1 || i === 3 ? ";font-weight:bold" : ""}${i === 2 ? ";font-family:Consolas,monospace" : ""}${i === 4 ? ";font-size:9pt" : ""};vertical-align:top">${i === 4 ? repFltLines(c) : esc(c).replace(/\n/g, "<br>").replace(/ \/ /g, " /<br>")}</td>`).join("")}</tr>`; }).join("") + `</table>`
       : `<p style="margin:0">${esc(sub)}</p>`);
   const html = `<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt"><p style="margin:0 0 8px"><b>${esc(head)}</b><br>${esc(sub)}${early ? "<br>" + esc(early) : ""}</p>` + (cells.length ? tbl : "") + `</div>`;
