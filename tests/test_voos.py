@@ -257,7 +257,7 @@ def test_relatorio_mostra_os_voos_na_linha_do_aeroporto(browser, server, mock):
     f.click('#btnReport')
     f.click('#repBlk [data-blk="2"]')   # 24 H
     txt = f.input_value('#repText')
-    assert 'VOOS' in txt
+    assert 'FLIGHTS' in txt
     lis = [l for l in txt.splitlines() if l.startswith('LPPT/LIS')][0]
     assert lis.rstrip().endswith('TP1353, TP1355')           # na mesma linha do aeroporto, só o número do voo
     assert 'TP1353' in f.inner_text('#repPrev')              # tabela (Outlook/Teams)
@@ -485,9 +485,11 @@ def test_relatorio_so_destinos_com_voos_afetados(browser, server, mock):
     assert 'table-layout' not in html and 'width="85%"' in html and 'TP1353' in html
     assert f.evaluate("repFltLines('TP1, TP2, TP3, TP4, TP5')") == 'TP1, TP2, TP3,<br>TP4, TP5'
     f.uncheck('#repCol')                                       # tabela sem a coluna VOOS
-    assert 'VOOS' not in f.evaluate('reportText().copyHtml') and 'TP1353' not in f.input_value('#repText')
+    assert 'FLIGHTS' not in f.evaluate('reportText().copyHtml') and 'TP1353' not in f.input_value('#repText')
     f.check('#repCol')
-    assert 'VOOS' in f.evaluate('reportText().copyHtml')
+    assert 'FLIGHTS' in f.evaluate('reportText().copyHtml')
+    h = f.evaluate('reportText().copyHtml')
+    assert all(x in h for x in ('AIRPORT', 'PERIOD<br>(UTC)', 'CONDITION', 'ALERT')) and 'AEROPORTO' not in h
     f.uncheck('#repFlt')
     assert len(linhas()) == len(antes)
     assert not errors

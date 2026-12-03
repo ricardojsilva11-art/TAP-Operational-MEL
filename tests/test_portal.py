@@ -1,3 +1,4 @@
+import re
 """Portal Operational Control: Início, separador TAF (TAF Monitor dentro da app) e ligação entre os dois."""
 from harness import UID, logged_in, open_app, visible
 
@@ -580,7 +581,7 @@ def test_relatorio_uma_linha_por_aeroporto(browser, server, mock):
     # várias condições do mesmo aeroporto: cada uma por baixo da outra, com o alerta ao lado
     assert f.evaluate("[...document.querySelectorAll('#repPrev table tr')].some(t=>t.children.length===4&&t.children[2].innerHTML.includes('<br>')&&t.children[3].innerHTML.includes('<br>'))")
     txt = f.evaluate("document.getElementById('repText').value")
-    assert '\n                          ' in txt  # no texto, a 2.ª condição fica alinhada por baixo
+    assert re.search(r'\n {20,}\S', txt)  # no texto, a 2.ª condição fica alinhada por baixo
     ctx.close()
 
 

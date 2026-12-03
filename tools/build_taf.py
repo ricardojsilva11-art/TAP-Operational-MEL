@@ -811,7 +811,7 @@ s = rep(s, 'function closeReport(){', FLT_JS)
 # 3j) Relatório: com uma lista de voos carregada, coluna VOOS na mesma linha do aeroporto (voos por aterrar cuja
 #     chegada cai no período do alerta; conta da ETA até 1 h depois)
 s = rep(s, 'const REP_COLS = ["AEROPORTO", "PERÍODO (UTC)", "CONDIÇÃO", "ALERTA"];\nconst repCells = r => [icIata(r.icao), r.per, r.cond, r.full];',
-        """const REP_COLS_BASE = ["AEROPORTO", "PERÍODO (UTC)", "CONDIÇÃO", "ALERTA"];
+        """const REP_COLS_BASE = ["AIRPORT", "PERIOD (UTC)", "CONDITION", "ALERT"];
 let REP_COLS = REP_COLS_BASE;
 const repCells = r => { const c = [icIata(r.icao), r.per, r.cond, r.full]; if (REP_COLS.length > 4) c.push(repFlights(r)); return c; };
 function fltData(){
@@ -831,7 +831,7 @@ function repFlights(r){
     .map(x => x.f.fl).filter((v, k, A) => A.indexOf(v) === k)
     .reduce((L, fl, k) => { if (k % 4 === 0) L.push([]); L[L.length - 1].push(fl); return L; }, []).map(g => g.join(", ")).join("\\n");
 }""")
-s = rep(s, "function reportText(){", "function reportText(){\n  { const C = fltData(); REP_COLS = C && C.P.flights.length && !repUI.noFltCol ? REP_COLS_BASE.concat([\"VOOS\"]) : REP_COLS_BASE; }")
+s = rep(s, "function reportText(){", "function reportText(){\n  { const C = fltData(); REP_COLS = C && C.P.flights.length && !repUI.noFltCol ? REP_COLS_BASE.concat([\"FLIGHTS\"]) : REP_COLS_BASE; }")
 
 # 3j2) Relatório «só destinos com voos afetados»: só as linhas com voos a chegar no período do alerta ou até 1 h depois
 #      (voos no ar com METAR sem restrição não contam, como no resto do site)

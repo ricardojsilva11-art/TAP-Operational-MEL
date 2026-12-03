@@ -2556,7 +2556,7 @@ function repFullName(name, toks){
   }
   return REP_FULL[name] || name;
 }
-const REP_COLS_BASE = ["AEROPORTO", "PERÍODO (UTC)", "CONDIÇÃO", "ALERTA"];
+const REP_COLS_BASE = ["AIRPORT", "PERIOD (UTC)", "CONDITION", "ALERT"];
 let REP_COLS = REP_COLS_BASE;
 const repCells = r => { const c = [icIata(r.icao), r.per, r.cond, r.full]; if (REP_COLS.length > 4) c.push(repFlights(r)); return c; };
 function fltData(){
@@ -2599,7 +2599,7 @@ function repFltLines(c){ const L = String(c || "").split(/\s*[,\n]\s*/).filter(B
   for (let k = 0; k < L.length; k += 3) out.push(L.slice(k, k + 3).map(esc).join(", "));
   return out.join(",<br>"); }
 function reportText(){
-  { const C = fltData(); REP_COLS = C && C.P.flights.length && !repUI.noFltCol ? REP_COLS_BASE.concat(["VOOS"]) : REP_COLS_BASE; }
+  { const C = fltData(); REP_COLS = C && C.P.flights.length && !repUI.noFltCol ? REP_COLS_BASE.concat(["FLIGHTS"]) : REP_COLS_BASE; }
   const T = reportTable();
   let B = (repBlk === -1 ? T.blocks.find(b => b.cur) : T.blocks[repBlk]) || T.blocks.find(b => b.cur); const first = !!B.cur;
   const onlyFlt = !!(repUI.onlyFlt && fltData()); if (onlyFlt) B = Object.assign({}, B, {rows: B.rows.filter(r => repFlights(r))});
