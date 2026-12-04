@@ -744,10 +744,15 @@ def test_previsao_destinos_janela_8_12_24(browser, server, mock):
 
 def test_sites_no_menu_do_topo(browser, server, mock):
     ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
-    assert page.is_visible('#navSites')
+    taf_frame(page)
     page.click('#navSites')
+    page.wait_for_selector('#sitesView:not(.hidden) .site', timeout=8000)
+    assert page.locator('#sitesList .site').count() >= 10 and 'IPMA' in page.inner_text('#sitesList')
+    assert page.get_attribute('#sitesList .site', 'target') == '_blank'
+    page.fill('#sitesQ', 'vaac')
+    assert page.locator('#sitesList .site').count() == 2
+    assert page.evaluate("location.hash") == '#sites'
     f = taf_frame(page)
-    f.wait_for_selector('#links:not([hidden])', timeout=8000)
-    assert not f.is_visible('#btnLinks')                       # já não está na barra do TAF
+    assert not f.is_visible('#btnLinks')
     assert not errors
     ctx.close()

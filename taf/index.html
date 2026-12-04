@@ -2718,8 +2718,10 @@ $("#btnLinks").addEventListener("click", () => { renderLinks(); $("#lnkMsg").tex
 $("#lnkClose").addEventListener("click", () => { $("#links").hidden = true; $("#btnLinks").focus(); });
 $("#links").addEventListener("click", e => { if (e.target.id === "links") $("#links").hidden = true; });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#links").hidden){ e.stopImmediatePropagation(); $("#links").hidden = true; } }, true);
-$("#lnkSave").addEventListener("click", () => { store.set("tafmon.links2", $("#lnkText").value); renderLinks(); $("#lnkMsg").textContent = "Lista guardada."; });
-$("#lnkReset").addEventListener("click", () => { store.set("tafmon.links2", DEFAULT_LINKS); renderLinks(); $("#lnkMsg").textContent = "Lista inicial reposta."; });
+function postLinks(){ try { if (window.parent !== window) window.parent.postMessage({type: "taf-links-data", text: getLinksText(), admin: !!isAdmin}, location.origin); } catch(e){} }
+$("#lnkSave").addEventListener("click", () => { store.set("tafmon.links2", $("#lnkText").value); renderLinks(); postLinks(); $("#lnkMsg").textContent = "Lista guardada."; });
+$("#lnkReset").addEventListener("click", () => { store.set("tafmon.links2", DEFAULT_LINKS); renderLinks(); postLinks(); $("#lnkMsg").textContent = "Lista inicial reposta."; });
+setTimeout(postLinks, 0);
 $("#btnLegend").addEventListener("click", () => { const L = $("#legend"); L.hidden = !L.hidden; $("#btnLegend").setAttribute("aria-expanded", String(!L.hidden)); });
 /* ---------- Voos: PDF/texto da lista de voos cruzado com o TAF ---------- */
 const IATA2ICAO = Object.fromEntries(Object.entries(AIRPORTS).map(([ic, v]) => [v[0], ic]));
@@ -3553,12 +3555,13 @@ window.addEventListener("message", e => {
     ui.filter = d.f || "all"; ui.nextH = +d.h || 12; ui.list = d.list || ""; ui.area = ""; ui.cat = ""; ui.q = ""; saveUI(); render();
     const g = document.querySelector("#grid"); if (g) g.scrollIntoView({block: "start"});
   } else if (d.type === "taf-links"){ const b = document.getElementById("btnLinks"); if (b) b.click(); }
+  else if (d.type === "taf-links-get") postLinks();
   else if (d.type === "taf-refresh") load();
   else if (d.type === "taf-role"){
     isAdmin = d.role === "admin";
     cfg = portalCfg();
     if (!isAdmin) dlg.hidden = true;
-    paintLock(); load();
+    paintLock(); load(); postLinks();
   } else if (d.type === "taf-cfg"){
     window.__portalTafCfg = d.cfg || null; window.__portalTafMeta = d.meta || null;
     if (dlg.hidden){ cfg = portalCfg(); load(); }

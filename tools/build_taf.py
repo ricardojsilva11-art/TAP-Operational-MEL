@@ -846,6 +846,13 @@ s = rep(s, '  $("#repVis").checked = !!repUI.onlyVis;\n}', '  $("#repVis").check
 s = rep(s, '$("#repVis").addEventListener("change", e => { repUI.onlyVis = e.target.checked; saveRep(); renderReport(); });',
         '$("#repVis").addEventListener("change", e => { repUI.onlyVis = e.target.checked; saveRep(); renderReport(); });\n$("#repFlt").addEventListener("change", e => { repUI.onlyFlt = e.target.checked; saveRep(); renderReport(); });\n$("#repCol").addEventListener("change", e => { repUI.noFltCol = !e.target.checked; saveRep(); renderReport(); });')
 
+# 3s) Sites: o portal tem uma página só com os sites; o TAF envia-lhe a lista (ao abrir e sempre que muda)
+s = rep(s, '$("#lnkSave").addEventListener("click", () => { store.set("tafmon.links2", $("#lnkText").value); renderLinks(); $("#lnkMsg").textContent = "Lista guardada."; });',
+        'function postLinks(){ try { if (window.parent !== window) window.parent.postMessage({type: "taf-links-data", text: getLinksText(), admin: !!isAdmin}, location.origin); } catch(e){} }\n'
+        '$("#lnkSave").addEventListener("click", () => { store.set("tafmon.links2", $("#lnkText").value); renderLinks(); postLinks(); $("#lnkMsg").textContent = "Lista guardada."; });')
+s = rep(s, '$("#lnkReset").addEventListener("click", () => { store.set("tafmon.links2", DEFAULT_LINKS); renderLinks(); $("#lnkMsg").textContent = "Lista inicial reposta."; });',
+        '$("#lnkReset").addEventListener("click", () => { store.set("tafmon.links2", DEFAULT_LINKS); renderLinks(); postLinks(); $("#lnkMsg").textContent = "Lista inicial reposta."; });\nsetTimeout(postLinks, 0);')
+
 # 4) mensagens do portal: abrir aeroporto, atualizar, tipo de acesso
 main_end = '\nload();\n</script>'
 s = rep(s, main_end,
@@ -862,12 +869,13 @@ s = rep(s, main_end,
         '    ui.filter = d.f || "all"; ui.nextH = +d.h || 12; ui.list = d.list || ""; ui.area = ""; ui.cat = ""; ui.q = ""; saveUI(); render();\n'
         '    const g = document.querySelector("#grid"); if (g) g.scrollIntoView({block: "start"});\n'
         '  } else if (d.type === "taf-links"){ const b = document.getElementById("btnLinks"); if (b) b.click(); }\n'
+        '  else if (d.type === "taf-links-get") postLinks();\n'
         '  else if (d.type === "taf-refresh") load();\n'
         '  else if (d.type === "taf-role"){\n'
         '    isAdmin = d.role === "admin";\n'
         '    cfg = portalCfg();\n'
         '    if (!isAdmin) dlg.hidden = true;\n'
-        '    paintLock(); load();\n'
+        '    paintLock(); load(); postLinks();\n'
         '  } else if (d.type === "taf-cfg"){\n'
         '    window.__portalTafCfg = d.cfg || null; window.__portalTafMeta = d.meta || null;\n'
         '    if (dlg.hidden){ cfg = portalCfg(); load(); }\n'
