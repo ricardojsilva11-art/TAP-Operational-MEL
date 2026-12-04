@@ -740,3 +740,14 @@ def test_previsao_destinos_janela_8_12_24(browser, server, mock):
     assert ics() == ['LPPR', 'LPPT', 'LEMD'] and 'Ver no TAF (3)' in page.inner_text('#pWxAll')
     assert not errors
     ctx.close()
+
+
+def test_sites_no_menu_do_topo(browser, server, mock):
+    ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
+    assert page.is_visible('#navSites')
+    page.click('#navSites')
+    f = taf_frame(page)
+    f.wait_for_selector('#links:not([hidden])', timeout=8000)
+    assert not f.is_visible('#btnLinks')                       # já não está na barra do TAF
+    assert not errors
+    ctx.close()
