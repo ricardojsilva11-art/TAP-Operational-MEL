@@ -591,3 +591,12 @@ def test_minimos_reino_unido_irlanda(browser, server, mock):
     assert r == [[0, 75], [660, 2400], [370, 1000], [200, 450], [470, 1600], [370, 1500]]
     assert not errors
     ctx.close()
+
+
+def test_minimos_eham(browser, server, mock):
+    ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
+    f = taf_frame(page)
+    r = f.evaluate("[RWY_BELOW.EHAM['18C'], RWY_BELOW.EHAM['22'], RWY_BELOW.EHAM['24'], RWY_MINIMA.EHAM['36R'], !!RWY_BELOW.EHAM['36L']]")
+    assert r == [[0, 75], [250, 800], [1100, 6000], [430, 1550], False]
+    assert not errors
+    ctx.close()
