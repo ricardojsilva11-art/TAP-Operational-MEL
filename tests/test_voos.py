@@ -573,3 +573,12 @@ def test_pista_melhores_ajudas_com_vento_de_cauda_ate_10kt(browser, server, mock
     assert 'TW' in f.evaluate("minimaRwy('LEVC',{tok:'33006KT',dir:330,spd:6}).why")
     assert not errors
     ctx.close()
+
+
+def test_minimos_franca(browser, server, mock):
+    ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
+    f = taf_frame(page)
+    r = f.evaluate("[RWY_BELOW.LFPO['25'], RWY_BELOW.LFLL['17R'], RWY_BELOW.LFBO['32L'], RWY_BELOW.LFML['31R'], RWY_BELOW.LFMN['04R'], RWY_MINIMA.LFML['13L'], !!(RWY_BELOW.LFPO['06']||RWY_BELOW.LFMN['22L'])]")
+    assert r == [[0, 75], [370, 1700], [250, 1300], [300, 650], [250, 1300], [400, 1750], False]
+    assert not errors
+    ctx.close()
