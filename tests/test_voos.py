@@ -393,7 +393,7 @@ def test_minimos_incluidos_sem_carregar(browser, server, mock):
     assert 'incluídos no site' in page.inner_text('#pFltBlk')
     f.wait_for_function("RWY_BELOW.LPPT && RWY_BELOW.LPPT['02'][1] === 75", timeout=15000)
     assert f.evaluate("[RWY_BELOW.LPMA['23'], RWY_MINIMA.LPMA['23'], RWY_BELOW.LPPD['12'], RWY_MINIMA.LPPD['12']]") == [[1200, 7000], [1400, 8000], [520, 2100], [720, 3100]]
-    assert f.evaluate("[RWY_BELOW.LEMD['18L'], RWY_BELOW.LEBB['12'], RWY_MINIMA.LEBB['12'], RWY_MINIMA.LEMG['31']]") == [[0, 75], [790, 2400], [1050, 3400], [970, 3400]]
+    assert f.evaluate("[RWY_BELOW.LEMD['18L'], RWY_BELOW.LEBB['12'], RWY_MINIMA.LEBB['12'], RWY_MINIMA.LEMG['31']]") == [[0, 75], [350, 1200], [550, 2200], [530, 1800]]
     # pistas paralelas: usa a de mínimos mais baixos na mesma direção (32L/32R → 32R)
     assert f.evaluate("minimaRwy('LEMD', {tok: '32015KT', spd: 15}).rw") == '32R'
     assert not errors
@@ -566,7 +566,7 @@ def test_lista_ignora_voos_cancelados(browser, server, mock):
 def test_pista_melhores_ajudas_com_vento_de_cauda_ate_10kt(browser, server, mock):
     ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
     f = taf_frame(page)
-    # LEVC: 330/06 dá vento de frente na 30 (RNP 1390/2400), mas a 12 tem ILS CAT I com só 6 kt de cauda → usa a 12
+    # LEVC: 330/06 dá vento de frente na 30 (ILS CAT I 270/600), mas a 12 (ILS CAT I 210/550) tem mínimos mais baixos e só 6 kt de cauda → usa a 12
     assert f.evaluate("minimaRwy('LEVC',{tok:'33006KT',dir:330,spd:6}).rw") == '12'
     # com 15 kt de cauda já não dá: fica a 30
     assert f.evaluate("minimaRwy('LEVC',{tok:'33015KT',dir:330,spd:15}).rw") == '30'
