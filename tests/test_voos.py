@@ -582,3 +582,12 @@ def test_minimos_franca(browser, server, mock):
     assert r == [[0, 75], [370, 1700], [250, 1300], [300, 650], [250, 1300], [400, 1750], False, [1260, 5000], [1260, 5000]]
     assert not errors
     ctx.close()
+
+
+def test_minimos_reino_unido_irlanda(browser, server, mock):
+    ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
+    f = taf_frame(page)
+    r = f.evaluate("[RWY_BELOW.EGLL['27L'], RWY_BELOW.EGKK['26R'], RWY_BELOW.EGCC['23L'], RWY_BELOW.EIDW['10L'], RWY_MINIMA.EIDW['10L'], RWY_BELOW.EIDW['34']]")
+    assert r == [[0, 75], [660, 2400], [370, 1000], [200, 450], [470, 1600], [370, 1500]]
+    assert not errors
+    ctx.close()
