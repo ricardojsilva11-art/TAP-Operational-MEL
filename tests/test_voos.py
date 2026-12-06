@@ -540,8 +540,8 @@ def test_limites_vento_lpma_carta_lido(browser, server, mock):
 def test_vento_variavel_usa_pista_com_melhores_ajudas(browser, server, mock):
     ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
     f = taf_frame(page)
-    # LPPR: com 340/10 seria a RWY 35; com VRB02KT (mesmo depois de 34010KT) passa à RWY 17 (CAT II, melhores ajudas)
-    assert f.evaluate("minimaRwy('LPPR',{tok:'34010KT',spd:10}).rw") == '35'
+    # LPPR: com 340/12 (12 kt de cauda na 17) é a RWY 35; com VRB02KT (mesmo depois de 34010KT) passa à RWY 17 (CAT II, melhores ajudas)
+    assert f.evaluate("minimaRwy('LPPR',{tok:'34012KT',spd:12}).rw") == '35'
     assert f.evaluate("minimaRwy('LPPR',{tok:'VRB02KT',spd:2},{tok:'34010KT',spd:10}).rw") == '17'
     r = f.evaluate("(()=>{const x=rvacCheck('LPPR',{wind:{tok:'VRB02KT',spd:2},lastDir:{tok:'34010KT',spd:10},clouds:[{amt:'BKN',h:200,tok:'BKN002'}],vis:2000});return x&&[x.code,x.rw]})()")
     assert r is None or (r[0] != 'BMIN' and r[1] == '17')
@@ -559,5 +559,17 @@ def test_lista_ignora_voos_cancelados(browser, server, mock):
 0410 -        AD   TP 1010    TAP10MD 30      LIS MAD       CSTPQ 300710          0851   0853 FP:3 B:0"""
     P = f.evaluate("t=>{const P=parseFlights(t);return {fl:P.flights.map(x=>x.fl),cnl:P.cnl}}", txt)
     assert P['fl'] == ['TP72', 'TP1010'] and sorted(P['cnl']) == ['TP261', 'TP875']
+    assert not errors
+    ctx.close()
+
+
+def test_pista_melhores_ajudas_com_vento_de_cauda_ate_10kt(browser, server, mock):
+    ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
+    f = taf_frame(page)
+    # LEVC: 330/06 dá vento de frente na 30 (RNP 1390/2400), mas a 12 tem ILS CAT I com só 6 kt de cauda → usa a 12
+    assert f.evaluate("minimaRwy('LEVC',{tok:'33006KT',dir:330,spd:6}).rw") == '12'
+    # com 15 kt de cauda já não dá: fica a 30
+    assert f.evaluate("minimaRwy('LEVC',{tok:'33015KT',dir:330,spd:15}).rw") == '30'
+    assert 'TW' in f.evaluate("minimaRwy('LEVC',{tok:'33006KT',dir:330,spd:6}).why")
     assert not errors
     ctx.close()

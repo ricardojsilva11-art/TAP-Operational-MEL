@@ -1022,7 +1022,7 @@ s = rep(s, ".fltab{font-size:13px;width:100%}", ".minima{margin-top:10px}.mintab
 
 
 # 3p. pistas paralelas (ex.: 06L/06R): usa os mínimos mais baixos das pistas na mesma direção
-s = rep(s, '  let rw = u && !u.calm ? u.ids.split("/").find(x => M[x]) : null;', '  let rw = u && !u.calm ? (u.ids.split("/").filter(x => M[x]).sort((a, b) => M[a][1] - M[b][1] || M[a][0] - M[b][0])[0] || null) : null;')
+#     (feito agora em minimaRwy, no original)
 
 
 # 3q. layout v2: paleta nova e códigos curtos nas células da grelha
