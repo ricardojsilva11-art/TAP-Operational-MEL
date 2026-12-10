@@ -619,7 +619,7 @@ def test_minimos_alemanha_italia(browser, server, mock):
         RWY_BELOW.EDDH['33'], RWY_BELOW.LIRF['34L'], RWY_BELOW.LIMC['17R'], RWY_BELOW.LIPZ['22L'], RWY_BELOW.LIPE['30'],
         RWY_BELOW.LIRN['06'], RWY_BELOW.LIRQ['05'], !!RWY_BELOW.LIRQ['23'], minimaRwy('LIRQ', null).rw]""")
     assert r == [[0, 75], [400, 1550], False, [0, 75], [410, 1550], [350, 900], [210, 750], [410, 1900], [300, 900],
-                 [230, 800], [400, 1400], [560, 2300], False, '05']
+                 [230, 800], [400, 900], [560, 2300], False, '05']
     assert not errors
     ctx.close()
 
@@ -630,8 +630,8 @@ def test_minimos_suica_nordicos_canarias(browser, server, mock):
     r = f.evaluate("""[RWY_BELOW.LSZH['28'], !!RWY_BELOW.LSZH['32'], RWY_BELOW.LSGG['04'], RWY_MINIMA.LOWW['29'], RWY_BELOW.EBBR['07L'],
         RWY_BELOW.EKCH['04L'], RWY_MINIMA.ENGM['01L'], RWY_BELOW.ESSA['08'], !!RWY_BELOW.GCLP['03R'], RWY_BELOW.GCLP['21R'],
         RWY_BELOW.GCTS['25'], RWY_BELOW.GCXO['30']]""")
-    assert r == [[680, 2400], False, [210, 550], [400, 1550], [360, 900], [110, 300], [400, 1750], [400, 1400], False,
-                 [310, 1200], [230, 800], [340, 1100]]
+    assert r == [[680, 2400], False, [210, 550], [400, 1550], [310, 700], [110, 300], [400, 1750], [400, 1400], False,
+                 [310, 1200], [230, 550], [340, 1100]]
     assert not errors
     ctx.close()
 
