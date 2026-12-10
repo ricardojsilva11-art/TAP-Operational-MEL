@@ -644,3 +644,12 @@ def test_minimos_europa_central_atenas(browser, server, mock):
     assert r == [[0, 125], [270, 600], [440, 1550], [200, 750], [310, 1000], [420, 1550], [150, 450]]
     assert not errors
     ctx.close()
+
+
+def test_minimos_llbg(browser, server, mock):
+    ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
+    f = taf_frame(page)
+    r = f.evaluate("[RWY_BELOW.LLBG['08'], RWY_BELOW.LLBG['30'], RWY_MINIMA.LLBG['26'], !!RWY_BELOW.LLBG['03']]")
+    assert r == [[250, 800], [220, 550], [400, 1550], False]
+    assert not errors
+    ctx.close()
