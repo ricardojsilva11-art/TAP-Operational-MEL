@@ -634,3 +634,13 @@ def test_minimos_suica_nordicos_canarias(browser, server, mock):
                  [310, 1200], [230, 800], [340, 1100]]
     assert not errors
     ctx.close()
+
+
+def test_minimos_europa_central_atenas(browser, server, mock):
+    ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
+    f = taf_frame(page)
+    r = f.evaluate("""[RWY_BELOW.ELLX['24'], RWY_BELOW.EDDL['05L'], RWY_MINIMA.EDDL['23R'], RWY_BELOW.LKPR['12'],
+        RWY_BELOW.EPWA['15'], RWY_MINIMA.EPWA['11'], RWY_BELOW.LGAV['03R']]""")
+    assert r == [[0, 125], [270, 600], [440, 1550], [200, 750], [310, 1000], [420, 1550], [150, 450]]
+    assert not errors
+    ctx.close()
