@@ -600,3 +600,12 @@ def test_minimos_eham(browser, server, mock):
     assert r == [[0, 75], [250, 800], [1100, 6000], [430, 1550], False]
     assert not errors
     ctx.close()
+
+
+def test_minimos_lpps_lpaz(browser, server, mock):
+    ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
+    f = taf_frame(page)
+    r = f.evaluate("[RWY_BELOW.LPPS['18'], RWY_BELOW.LPPS['36'], RWY_MINIMA.LPPS['36'], RWY_BELOW.LPAZ['18'], RWY_MINIMA.LPAZ['18'], RWY_BELOW.LPAZ['36']]")
+    assert r == [[820, 2400], [790, 2400], [990, 3400], [200, 750], [400, 1750], [340, 1100]]
+    assert not errors
+    ctx.close()
