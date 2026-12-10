@@ -610,3 +610,15 @@ def test_minimos_lpps_lpaz(browser, server, mock):
     assert r == [[820, 2400], [790, 2400], [990, 3400], [200, 750], [400, 1750], [340, 1100]]
     assert not errors
     ctx.close()
+
+
+def test_minimos_alemanha_italia(browser, server, mock):
+    ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
+    f = taf_frame(page)
+    r = f.evaluate("""[RWY_BELOW.EDDF['25R'], RWY_MINIMA.EDDF['07C'], !!RWY_BELOW.EDDF['18'], RWY_BELOW.EDDM['26L'], RWY_MINIMA.EDDB['06R'],
+        RWY_BELOW.EDDH['33'], RWY_BELOW.LIRF['34L'], RWY_BELOW.LIMC['17R'], RWY_BELOW.LIPZ['22L'], RWY_BELOW.LIPE['30'],
+        RWY_BELOW.LIRN['06'], RWY_BELOW.LIRQ['05'], !!RWY_BELOW.LIRQ['23'], minimaRwy('LIRQ', null).rw]""")
+    assert r == [[0, 75], [400, 1550], False, [0, 75], [410, 1550], [350, 900], [210, 750], [410, 1900], [300, 900],
+                 [230, 800], [400, 1400], [560, 2300], False, '05']
+    assert not errors
+    ctx.close()
