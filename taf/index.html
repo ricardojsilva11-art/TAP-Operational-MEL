@@ -2600,10 +2600,14 @@ function repFlights(r){
     if (names.length) out.push({fl: x.fl, c: names.join(" + ")});
   }
   if (!out.length) return "";
-  /* todos os voos com a mesma condição: só os números (3 por linha); condições diferentes: uma linha por voo */
-  if (new Set(out.map(o => o.c)).size === 1)
+  /* aeroporto com uma só condição: só os números (3 por linha).
+     Mais do que uma condição: cada voo com a condição que o afeta; voos com a mesma condição na mesma linha. */
+  const multi = subs.length > 1 || (r.full || "").indexOf(" / ") >= 0;
+  if (!multi)
     return out.map(o => o.fl).reduce((A, v, k) => { if (k % 3 === 0) A.push([]); A[A.length - 1].push(v); return A; }, []).map(q => q.join(", ")).join(",\n");
-  return out.map(o => o.fl + " " + o.c).join("\n");
+  const G = [];
+  for (const o of out){ let g = G.find(y => y.c === o.c); if (!g){ g = {c: o.c, L: []}; G.push(g); } g.L.push(o.fl); }
+  return G.map(g => g.L.join(", ") + " " + g.c).join("\n");
 }
 /* «Só destinos com voos afetados»: deixa na linha só os alertas que apanham algum voo (condição, alerta e hora) */
 function repOnlyFltRow(r){

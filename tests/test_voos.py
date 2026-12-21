@@ -676,7 +676,7 @@ def test_relatorio_cada_voo_so_com_as_condicoes_que_o_apanham(browser, server, m
     f.click('#btnReport')
     f.click('#repBlk [data-blk="2"]')   # 24 H
     txt = f.input_value('#repText')
-    assert re.search(r'TP1001 RVAC\s*$', txt, re.M) and re.search(r'TP1003 RVAC\s*$', txt, re.M)
+    assert re.search(r'TP1001, TP1003 RVAC\s*$', txt, re.M)
     assert re.search(r'TP1002 LVO\s*$', txt, re.M)
     assert not re.search(r'TP100[12] ~?\d{4}Z', txt)            # sem horas nos voos
     alert = f.evaluate("reportText().B.rows.find(r=>r.icao==='LPPT')")
@@ -698,6 +698,6 @@ def test_relatorio_voo_so_com_a_condicao_mais_limitativa(browser, server, mock):
       const a=[repFlights(r), repFlights(r2)];
       repFltHits=()=>[{fl:'TP828',t:t+H},{fl:'TP830',t:t+7*H}];
       return a.concat([repFlights(r3)])})()""")
-    assert out == ['TP828', 'TP828', 'TP828 BELOW MINIMA\nTP830 RVAC']
+    assert out == ['TP828 BELOW MINIMA', 'TP828 RVAC + GUST', 'TP828 BELOW MINIMA\nTP830 RVAC']
     assert not errors
     ctx.close()
