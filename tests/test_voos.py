@@ -546,6 +546,10 @@ def test_vento_variavel_usa_pista_com_melhores_ajudas(browser, server, mock):
     assert f.evaluate("minimaRwy('LPPR',{tok:'VRB02KT',spd:2},{tok:'34010KT',spd:10}).rw") == '17'
     r = f.evaluate("(()=>{const x=rvacCheck('LPPR',{wind:{tok:'VRB02KT',spd:2},lastDir:{tok:'34010KT',spd:10},clouds:[{amt:'BKN',h:200,tok:'BKN002'}],vis:2000});return x&&[x.code,x.rw]})()")
     assert r is None or (r[0] != 'BMIN' and r[1] == '17')
+    # LIMC VRB05KT com FG 0200 OVC001: RWY 35L/35R (CAT IIIB) e não 17L (CAT I) → não fica abaixo dos mínimos
+    assert f.evaluate("minimaRwy('LIMC',{tok:'VRB05KT',spd:5}).rw") in ('35L', '35R')
+    r = f.evaluate("(()=>{const x=rvacCheck('LIMC',{wind:{tok:'VRB05KT',spd:5},clouds:[{amt:'OVC',h:100,tok:'OVC001'}],vis:200});return x&&[x.code,x.rw]})()")
+    assert r is None or (r[0] != 'BMIN' and r[1] in ('35L', '35R'))
     assert not errors
     ctx.close()
 

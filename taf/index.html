@@ -1322,7 +1322,9 @@ const RWY_MINIMA = {
 const TW_MAX = 10;
 function minimaRwy(icao, wind, lastDir){
   const M = RWY_MINIMA[icao]; if (!M) return null;
-  const u = rwyInUse(icao, wind), byMin = (a, b) => M[a][0] - M[b][0] || M[a][1] - M[b][1];
+  const u = rwyInUse(icao, wind), Bm = RWY_BELOW[icao] || {}, bl = x => Bm[x] || M[x];
+  /* melhores ajudas = mínimos de aterragem mais baixos (CAT III antes de CAT I); empate → mínimos de RVAC */
+  const byMin = (a, b) => bl(a)[1] - bl(b)[1] || bl(a)[0] - bl(b)[0] || M[a][0] - M[b][0] || M[a][1] - M[b][1];
   // vento calmo/VRB: pista com melhores ajudas (mínimos mais baixos)
   if (!u || u.calm){ const rw = Object.keys(M).sort(byMin)[0]; return {rw, cmin: M[rw][0], vmin: M[rw][1], est: false, why: "VRB/calmo"}; }
   // com vento: das pistas com vento de cauda até TW_MAX kt (vento médio), a de melhores ajudas; senão a de vento de frente
