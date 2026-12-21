@@ -260,7 +260,7 @@ def test_relatorio_mostra_os_voos_na_linha_do_aeroporto(browser, server, mock):
     txt = f.input_value('#repText')
     assert 'FLIGHTS' in txt
     lis = [l for l in txt.splitlines() if l.startswith('LPPT/LIS')][0]
-    assert lis.rstrip().endswith('TP1353, TP1355')           # na mesma linha do aeroporto, só o número do voo
+    assert re.search(r'TP1353 ~?\d{4}Z, TP1355 ~?\d{4}Z$', lis.rstrip())   # voo com a hora de chegada
     assert 'TP1353' in f.inner_text('#repPrev')              # tabela (Outlook/Teams)
     # Personalizado: conta o voo cuja faixa horária apanha a faixa escolhida
     h = lambda t: time.strftime('%H', time.gmtime(t))
@@ -651,5 +651,36 @@ def test_minimos_llbg(browser, server, mock):
     f = taf_frame(page)
     r = f.evaluate("[RWY_BELOW.LLBG['08'], RWY_BELOW.LLBG['30'], RWY_MINIMA.LLBG['26'], !!RWY_BELOW.LLBG['03']]")
     assert r == [[250, 800], [220, 550], [400, 1550], False]
+    assert not errors
+    ctx.close()
+
+
+def test_relatorio_cada_voo_so_com_as_condicoes_que_o_apanham(browser, server, mock):
+    ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
+    def taf(route):            # Lisboa: RVAC (BKN004) já; nevoeiro (LVO) só daqui a 6 h
+        if 'type=metar' in route.request.url:
+            return route.fulfill(status=200, content_type='application/json', body='[]')
+        t0 = int(time.time() // 3600 * 3600) - 3600
+        g = lambda t: time.strftime('%d%H', time.gmtime(t))
+        iss, it = time.strftime('%d%H%MZ', time.gmtime(t0)), time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(t0))
+        raw = f'TAF LPPT {iss} {g(t0)}/{g(t0 + 30 * 3600)} 20005KT 9999 BKN004 FM{time.strftime("%d%H%M", time.gmtime(t0 + 7 * 3600))} 20005KT 0300 FG VV001'
+        return route.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps([{'icaoId': 'LPPT', 'issueTime': it, 'rawTAF': raw}]))
+    ctx.route(WORKER, taf)
+    f = taf_frame(page)
+    now = time.time()
+    f.evaluate("t=>localStorage.setItem('tafmon.voos',JSON.stringify({text:t,name:'l.pdf',at:Date.now()}))",
+               f'TP1001  LHR  LIS  {_hhmm(now)}  {_hhmm(now + 2 * 3600)}\nTP1002  LHR  LIS  {_hhmm(now + 6 * 3600)}  {_hhmm(now + 8 * 3600)}')
+    page.evaluate("postTaf({type:'taf-refresh'})")
+    page.wait_for_function("fltSum&&fltSum.has&&fltSum.restr>=1", timeout=20000)
+    page.click('[data-nav="taf"]')
+    f.click('#btnReport')
+    f.click('#repBlk [data-blk="2"]')   # 24 H
+    txt = f.input_value('#repText')
+    i1, i2 = txt.index('TP1001'), txt.index('TP1002')
+    assert 'RVAC' in txt[max(0, i1 - 40):i1] and 'LVO' not in txt[txt.rfind('\n', 0, i1):i1]
+    assert 'LVO' in txt[max(0, i2 - 60):i2]
+    alert = f.evaluate("reportText().B.rows.find(r=>r.icao==='LPPT')")
+    assert len(alert['subs']) >= 2
+    assert re.search(r'RVAC \d\d/\d\d', f.evaluate("repAlertCell(reportText().B.rows.find(r=>r.icao==='LPPT'))"))
     assert not errors
     ctx.close()

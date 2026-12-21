@@ -140,8 +140,9 @@ s = rep(s, """  for (const k in catSum) delete catSum[k]; icaos.clear();
     const by = new Map();
     for (const r of B.rows){
       const m = by.get(r.icao);
-      if (!m){ by.set(r.icao, Object.assign({}, r, {names: [r.name], wins: r.wins.slice(), conds: r.cond ? [r.cond] : [], fulls: [r.full]})); continue; }
-      m.names.push(r.name); m.wins.push(...r.wins);
+      const sub = {name: r.name, full: r.full, cond: r.cond, wins: r.wins.slice()};
+      if (!m){ by.set(r.icao, Object.assign({}, r, {names: [r.name], wins: r.wins.slice(), conds: r.cond ? [r.cond] : [], fulls: [r.full], subs: [sub]})); continue; }
+      m.names.push(r.name); m.wins.push(...r.wins); m.subs.push(sub);
       if (r.cond && !m.conds.includes(r.cond)) m.conds.push(r.cond);
       if (!m.fulls.includes(r.full)) m.fulls.push(r.full);
     }
@@ -813,7 +814,9 @@ s = rep(s, 'function closeReport(){', FLT_JS)
 s = rep(s, 'const REP_COLS = ["AEROPORTO", "PERÍODO (UTC)", "CONDIÇÃO", "ALERTA"];\nconst repCells = r => [icIata(r.icao), r.per, r.cond, r.full];',
         """const REP_COLS_BASE = ["AIRPORT", "TIME (UTC)", "CONDITION", "ALERT"];
 let REP_COLS = REP_COLS_BASE;
-const repCells = r => { const c = [icIata(r.icao), r.per, r.cond, r.full]; if (REP_COLS.length > 4) c.push(repFlights(r)); return c; };
+/* cada alerta com a sua hora (quando a linha junta mais do que um alerta): ex. «RVAC 21/23-22/05Z» */
+const repAlertCell = r => (r.subs && r.subs.length > 1) ? r.subs.map(x => x.full + " " + x.wins.map(w => fmtWinT(w.s, w.e)).join(", ")).join("\\n") : r.full;
+const repCells = r => { const c = [icIata(r.icao), r.per, r.cond, repAlertCell(r)]; if (REP_COLS.length > 4) c.push(repFlights(r)); return c; };
 function fltData(){
   const st = fltStore.get(); if (!st || !st.text) return null;
   let C = fltCache; if (!C || C.text !== st.text){ try { C = flightRows(st.text); } catch(e){ return null; } }
@@ -822,14 +825,39 @@ function fltData(){
 /* voos que chegam a este aeroporto quando há alerta: conta se a faixa horária do voo (chegada; com ETA estimada,
    da ETA até 1 h depois) apanhar o período do alerta dentro do turno, das 24 H ou da faixa Personalizada.
    Só o número do voo, 4 por linha dentro da célula. */
+/* voos que chegam a um aeroporto numa lista de janelas: conta se a chegada (ETA, ou STA) até 1 h depois apanhar a janela */
+function repFltHits(icao, wins){
+  const C = fltData(); if (!C) return [];
+  const seen = new Set();
+  return C.P.flights.filter(f => f.dst === icao && !f.landed && (f.eta ?? f.sta) != null && !(f._src === "METAR" && !f.alert))
+    .map(f => ({fl: f.fl, t: f.eta ?? f.sta, est: !!f.etaEst}))
+    .filter(x => (wins || []).some(w => x.t < w.e && x.t + FLT_WIN > w.s))
+    .sort((a, b) => a.t - b.t).filter(x => !seen.has(x.fl) && seen.add(x.fl));
+}
+/* coluna dos voos: como um meteorologista faria — cada voo com a hora de chegada e só as condições que o apanham
+   (da ETA até 1 h depois). Voos com as mesmas condições ficam juntos: «LVO + RVAC:» e por baixo «TP556 ~2215Z, …» */
 function repFlights(r){
-  const C = fltData(); if (!C) return "";
-  return C.P.flights.filter(f => f.dst === r.icao && !f.landed && (f.eta ?? f.sta) != null && !(f._src === "METAR" && !f.alert))
-    .map(f => ({f, t: f.eta ?? f.sta}))
-    .filter(x => (r.wins || []).some(w => x.t < w.e && x.t + FLT_WIN > w.s))
-    .sort((a, b) => a.t - b.t)
-    .map(x => x.f.fl).filter((v, k, A) => A.indexOf(v) === k)
-    .reduce((L, fl, k) => { if (k % 4 === 0) L.push([]); L[L.length - 1].push(fl); return L; }, []).map(g => g.join(", ")).join("\\n");
+  const subs = r.subs && r.subs.length ? r.subs : [{name: r.name, wins: r.wins || []}];
+  const hits = repFltHits(r.icao, r.wins); if (!hits.length) return "";
+  const hm = x => { const d = new Date(x.t), today = new Date().getUTCDate(); return (d.getUTCDate() !== today ? pad(d.getUTCDate()) + "/" : "") + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + "Z"; };
+  const groups = [];
+  for (const x of hits){
+    const names = [...new Set(subs.filter(q => q.wins.some(w => x.t < w.e && x.t + FLT_WIN > w.s)).map(q => q.name))];
+    if (!names.length) continue;
+    const k = names.join(" + "); let g = groups.find(y => y.k === k); if (!g){ g = {k, L: []}; groups.push(g); }
+    g.L.push(x.fl + " " + (x.est ? "~" : "") + hm(x));
+  }
+  if (!groups.length) return "";
+  const one = groups.length === 1 && subs.length === 1;
+  return groups.map(g => (one ? "" : g.k + ":\\n") + g.L.reduce((L, v, k) => { if (k % 2 === 0) L.push([]); L[L.length - 1].push(v); return L; }, []).map(q => q.join(", ")).join("\\n")).join("\\n");
+}
+/* «Só destinos com voos afetados»: deixa na linha só os alertas que apanham algum voo (condição, alerta e hora) */
+function repOnlyFltRow(r){
+  const subs = (r.subs && r.subs.length ? r.subs : [{name: r.name, full: r.full, cond: r.cond, wins: r.wins}]).filter(q => repFltHits(r.icao, q.wins).length);
+  if (!subs.length) return null;
+  const wins = mergeWins(subs.flatMap(q => q.wins.map(w => ({s: w.s, e: w.e}))));
+  const conds = [...new Set(subs.map(q => q.cond).filter(Boolean))], fulls = [...new Set(subs.map(q => q.full))];
+  return Object.assign({}, r, {subs, names: subs.map(q => q.name), wins, cond: conds.join("\\n"), full: fulls.join("\\n"), per: wins.map(w => fmtWinT(w.s, w.e)).join(", "), first: wins[0].s});
 }""")
 s = rep(s, "function reportText(){", "function reportText(){\n  { const C = fltData(); REP_COLS = C && C.P.flights.length && !repUI.noFltCol ? REP_COLS_BASE.concat([\"FLIGHTS\"]) : REP_COLS_BASE; }")
 
@@ -839,7 +867,7 @@ s = rep(s, '        <label class="chk"><input type="checkbox" id="repVis"> Só o
         '        <label class="chk"><input type="checkbox" id="repVis"> Só os aeroportos visíveis na grelha (filtros atuais)</label>\n        <label class="chk" id="repFltLab" hidden><input type="checkbox" id="repFlt"> ✈ Só destinos com voos afetados (chegada no período do alerta ou até 1 h depois)</label>\n        <label class="chk" id="repColLab" hidden><input type="checkbox" id="repCol"> Coluna VOOS na tabela</label>')
 s = rep(s, "  const B = (repBlk === -1 ? T.blocks.find(b => b.cur) : T.blocks[repBlk]) || T.blocks.find(b => b.cur), first = !!B.cur;",
         "  let B = (repBlk === -1 ? T.blocks.find(b => b.cur) : T.blocks[repBlk]) || T.blocks.find(b => b.cur); const first = !!B.cur;\n"
-        "  const onlyFlt = !!(repUI.onlyFlt && fltData()); if (onlyFlt) B = Object.assign({}, B, {rows: B.rows.filter(r => repFlights(r))});")
+        "  const onlyFlt = !!(repUI.onlyFlt && fltData()); if (onlyFlt) B = Object.assign({}, B, {rows: B.rows.map(repOnlyFltRow).filter(Boolean)});")
 s = rep(s, ' : "TURNO " + B.name} · ${fz(B.s)}-${fz(B.e)}`;', ' : "TURNO " + B.name} · ${fz(B.s)}-${fz(B.e)}${onlyFlt ? " · SÓ VOOS AFETADOS" : ""}`;')
 s = rep(s, ': "Sem alertas neste período.";', ': onlyFlt ? "Nenhum destino com voos afetados neste período." : "Sem alertas neste período.";')
 s = rep(s, '  $("#repVis").checked = !!repUI.onlyVis;\n}', '  $("#repVis").checked = !!repUI.onlyVis;\n  $("#repFltLab").hidden = !fltData(); $("#repFlt").checked = !!repUI.onlyFlt;\n  $("#repColLab").hidden = !fltData(); $("#repCol").checked = !repUI.noFltCol;\n}')
@@ -981,7 +1009,7 @@ s = rep(s, '? `<table style="border-collapse:collapse;font-size:10.5pt"><tr>${RE
 s = rep(s, '`<tr><td colspan="4" style="border:1px solid #999;background:#d9e7f2;padding:3px 8px;font-weight:bold">${REP_ZONE_NAME[z]}</td></tr>`',
   '`<tr><td colspan="${REP_COLS.length}" style="border:1px solid #999;background:#d9e7f2;padding:3px 5px;font-weight:bold">${REP_ZONE_NAME[z]}</td></tr>`')
 s = rep(s, '`<td style="border:1px solid #999;padding:3px 8px;white-space:nowrap${i === 1 || i === 3 ? ";font-weight:bold" : ""}${i === 2 ? ";font-family:Consolas,monospace" : ""};vertical-align:top">${esc(c).replace(/\\n/g, "<br>")}</td>`',
-  '`<td width="${repPct()[i]}%" style="width:${repPct()[i]}%;border:1px solid #999;padding:3px 5px;${i <= 1 ? "white-space:nowrap" : ""}${i === 1 || i === 3 ? ";font-weight:bold" : ""}${i === 2 ? ";font-family:Consolas,monospace" : ""}${i === 4 ? ";font-size:9pt" : ""};vertical-align:top">${i === 4 ? repFltLines(c) : esc(c).replace(/\\n/g, "<br>").replace(/ \\/ /g, " /<br>")}</td>`')
+  '`<td width="${repPct()[i]}%" style="width:${repPct()[i]}%;border:1px solid #999;padding:3px 5px;${i <= 1 ? "white-space:nowrap" : ""}${i === 1 || i === 3 ? ";font-weight:bold" : ""}${i === 2 ? ";font-family:Consolas,monospace" : ""}${i === 4 ? ";font-size:9pt" : ""};vertical-align:top">${i === 4 ? esc(c).replace(/\\n/g, "<br>") : esc(c).replace(/\\n/g, "<br>").replace(/ \\/ /g, " /<br>")}</td>`')
 s = rep(s, 'function reportText(){', """/* tabela copiada a 85% da largura da caixa onde se cola: o Word estica as tabelas até à largura da célula, e no
    briefing a célula passa da margem da página (o próprio texto fica cortado); colunas em % */
 function repPct(){ return REP_COLS.length > 4 ? [14, 13, 21, 25, 27] : [17, 16, 33, 34]; }
