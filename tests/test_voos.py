@@ -260,7 +260,7 @@ def test_relatorio_mostra_os_voos_na_linha_do_aeroporto(browser, server, mock):
     txt = f.input_value('#repText')
     assert 'FLIGHTS' in txt
     lis = [l for l in txt.splitlines() if l.startswith('LPPT/LIS')][0]
-    assert lis.rstrip().endswith('TP1353, TP1355')           # só os números dos voos (uma condição: sem cabeçalho)
+    assert re.search(r'TP1353 [A-Z]', lis) and re.search(r'^\s+TP1355 [A-Z]', txt, re.M)
     assert 'TP1353' in f.inner_text('#repPrev')              # tabela (Outlook/Teams)
     # Personalizado: conta o voo cuja faixa horária apanha a faixa escolhida
     h = lambda t: time.strftime('%H', time.gmtime(t))
@@ -676,9 +676,8 @@ def test_relatorio_cada_voo_so_com_as_condicoes_que_o_apanham(browser, server, m
     f.click('#btnReport')
     f.click('#repBlk [data-blk="2"]')   # 24 H
     txt = f.input_value('#repText')
-    i1, i2 = txt.index('TP1001'), txt.index('TP1002')
-    assert 'RVAC' in txt[max(0, i1 - 40):i1] and 'LVO' not in txt[txt.rfind('\n', 0, i1):i1]
-    assert 'LVO' in txt[max(0, i2 - 60):i2]
+    assert re.search(r'TP1001 RVAC\s*$', txt, re.M) and re.search(r'TP1003 RVAC\s*$', txt, re.M)
+    assert re.search(r'TP1002 LVO\s*$', txt, re.M)
     assert not re.search(r'TP100[12] ~?\d{4}Z', txt)            # sem horas nos voos
     alert = f.evaluate("reportText().B.rows.find(r=>r.icao==='LPPT')")
     assert len(alert['subs']) >= 2
@@ -695,6 +694,6 @@ def test_relatorio_voo_so_com_a_condicao_mais_limitativa(browser, server, mock):
       const r={icao:'LIMC',wins:w,subs:[{name:'BELOW MIN',full:'BELOW MINIMA',wins:w},{name:'LVO',full:'LVO',wins:w}]};
       const r2={icao:'LFBO',wins:w,subs:[{name:'RVAC',full:'RVAC',wins:w},{name:'WIND',full:'GUST',wins:w}]};
       return [repFlights(r), repFlights(r2)]})()""")
-    assert out == ['BELOW MIN:\nTP828', 'RVAC + GUST:\nTP828']
+    assert out == ['TP828 BELOW MINIMA', 'TP828 RVAC + GUST']
     assert not errors
     ctx.close()
