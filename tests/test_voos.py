@@ -260,7 +260,7 @@ def test_relatorio_mostra_os_voos_na_linha_do_aeroporto(browser, server, mock):
     txt = f.input_value('#repText')
     assert 'FLIGHTS' in txt
     lis = [l for l in txt.splitlines() if l.startswith('LPPT/LIS')][0]
-    assert re.search(r'TP1353 [A-Z]', lis) and re.search(r'^\s+TP1355 [A-Z]', txt, re.M)
+    assert lis.rstrip().endswith('TP1353, TP1355')           # mesma condição: só os números
     assert 'TP1353' in f.inner_text('#repPrev')              # tabela (Outlook/Teams)
     # Personalizado: conta o voo cuja faixa horária apanha a faixa escolhida
     h = lambda t: time.strftime('%H', time.gmtime(t))
@@ -693,7 +693,11 @@ def test_relatorio_voo_so_com_a_condicao_mais_limitativa(browser, server, mock):
       repFltHits=()=>[{fl:'TP828',t:t+H}];
       const r={icao:'LIMC',wins:w,subs:[{name:'BELOW MIN',full:'BELOW MINIMA',wins:w},{name:'LVO',full:'LVO',wins:w}]};
       const r2={icao:'LFBO',wins:w,subs:[{name:'RVAC',full:'RVAC',wins:w},{name:'WIND',full:'GUST',wins:w}]};
-      return [repFlights(r), repFlights(r2)]})()""")
-    assert out == ['TP828 BELOW MINIMA', 'TP828 RVAC + GUST']
+      const w2=[{s:t+6*H,e:t+9*H}];
+      const r3={icao:'LIMC',wins:w.concat(w2),subs:[{name:'BELOW MIN',full:'BELOW MINIMA',wins:w},{name:'LVO',full:'LVO',wins:w},{name:'RVAC',full:'RVAC',wins:w2}]};
+      const a=[repFlights(r), repFlights(r2)];
+      repFltHits=()=>[{fl:'TP828',t:t+H},{fl:'TP830',t:t+7*H}];
+      return a.concat([repFlights(r3)])})()""")
+    assert out == ['TP828', 'TP828', 'TP828 BELOW MINIMA\nTP830 RVAC']
     assert not errors
     ctx.close()
