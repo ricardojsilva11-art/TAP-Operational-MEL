@@ -260,7 +260,7 @@ def test_relatorio_mostra_os_voos_na_linha_do_aeroporto(browser, server, mock):
     txt = f.input_value('#repText')
     assert 'FLIGHTS' in txt
     lis = [l for l in txt.splitlines() if l.startswith('LPPT/LIS')][0]
-    assert re.search(r'TP1353 ~?\d{4}Z, TP1355 ~?\d{4}Z$', lis.rstrip())   # voo com a hora de chegada
+    assert lis.rstrip().endswith('TP1353, TP1355')           # só os números dos voos (uma condição: sem cabeçalho)
     assert 'TP1353' in f.inner_text('#repPrev')              # tabela (Outlook/Teams)
     # Personalizado: conta o voo cuja faixa horária apanha a faixa escolhida
     h = lambda t: time.strftime('%H', time.gmtime(t))
@@ -669,7 +669,7 @@ def test_relatorio_cada_voo_so_com_as_condicoes_que_o_apanham(browser, server, m
     f = taf_frame(page)
     now = time.time()
     f.evaluate("t=>localStorage.setItem('tafmon.voos',JSON.stringify({text:t,name:'l.pdf',at:Date.now()}))",
-               f'TP1001  LHR  LIS  {_hhmm(now)}  {_hhmm(now + 2 * 3600)}\nTP1002  LHR  LIS  {_hhmm(now + 6 * 3600)}  {_hhmm(now + 8 * 3600)}')
+               f'TP1001  LHR  LIS  {_hhmm(now)}  {_hhmm(now + 2 * 3600)}\nTP1003  LHR  LIS  {_hhmm(now + 1 * 3600)}  {_hhmm(now + 3 * 3600)}\nTP1002  LHR  LIS  {_hhmm(now + 6 * 3600)}  {_hhmm(now + 8 * 3600)}')
     page.evaluate("postTaf({type:'taf-refresh'})")
     page.wait_for_function("fltSum&&fltSum.has&&fltSum.restr>=1", timeout=20000)
     page.click('[data-nav="taf"]')
@@ -679,8 +679,22 @@ def test_relatorio_cada_voo_so_com_as_condicoes_que_o_apanham(browser, server, m
     i1, i2 = txt.index('TP1001'), txt.index('TP1002')
     assert 'RVAC' in txt[max(0, i1 - 40):i1] and 'LVO' not in txt[txt.rfind('\n', 0, i1):i1]
     assert 'LVO' in txt[max(0, i2 - 60):i2]
+    assert not re.search(r'TP100[12] ~?\d{4}Z', txt)            # sem horas nos voos
     alert = f.evaluate("reportText().B.rows.find(r=>r.icao==='LPPT')")
     assert len(alert['subs']) >= 2
     assert re.search(r'RVAC \d\d/\d\d', f.evaluate("repAlertCell(reportText().B.rows.find(r=>r.icao==='LPPT'))"))
+    assert not errors
+    ctx.close()
+
+
+def test_relatorio_voo_so_com_a_condicao_mais_limitativa(browser, server, mock):
+    ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
+    f = taf_frame(page)
+    out = f.evaluate("""(()=>{const H=36e5,t=Date.now(),w=[{s:t,e:t+5*H}];
+      repFltHits=()=>[{fl:'TP828',t:t+H}];
+      const r={icao:'LIMC',wins:w,subs:[{name:'BELOW MIN',full:'BELOW MINIMA',wins:w},{name:'LVO',full:'LVO',wins:w}]};
+      const r2={icao:'LFBO',wins:w,subs:[{name:'RVAC',full:'RVAC',wins:w},{name:'WIND',full:'GUST',wins:w}]};
+      return [repFlights(r), repFlights(r2)]})()""")
+    assert out == ['BELOW MIN:\nTP828', 'RVAC + GUST:\nTP828']
     assert not errors
     ctx.close()

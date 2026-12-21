@@ -834,22 +834,27 @@ function repFltHits(icao, wins){
     .filter(x => (wins || []).some(w => x.t < w.e && x.t + FLT_WIN > w.s))
     .sort((a, b) => a.t - b.t).filter(x => !seen.has(x.fl) && seen.add(x.fl));
 }
-/* coluna dos voos: como um meteorologista faria — cada voo com a hora de chegada e só as condições que o apanham
-   (da ETA até 1 h depois). Voos com as mesmas condições ficam juntos: «LVO + RVAC:» e por baixo «TP556 ~2215Z, …» */
+/* coluna dos voos: só a condição que apanha cada voo (da ETA até 1 h depois), sem horas (estão no ALERT).
+   Para cada voo fica só a mais limitativa de cada família (BELOW MIN já inclui LVO; LVO inclui teto baixo/RVAC/névoa).
+   Com uma só condição no aeroporto, só os números dos voos. */
+const REP_COVERS = {"BELOW MIN": ["LVO", "LOW CIG", "RVAC", "MIST"], "LVO": ["LOW CIG", "RVAC", "MIST"], "RVAC": ["LOW CIG", "MIST"], "LOW CIG": ["MIST"], "OUT OF LIM": ["WND NEAR LIM", "WIND"], "LDG NOT ALLOWED": ["WND NEAR LIM", "WIND"]};
+const repLab = q => q.name === "WIND" ? (q.full || "WIND") : q.name;
 function repFlights(r){
-  const subs = r.subs && r.subs.length ? r.subs : [{name: r.name, wins: r.wins || []}];
+  const subs = r.subs && r.subs.length ? r.subs : [{name: r.name, full: r.full, wins: r.wins || []}];
   const hits = repFltHits(r.icao, r.wins); if (!hits.length) return "";
-  const hm = x => { const d = new Date(x.t), today = new Date().getUTCDate(); return (d.getUTCDate() !== today ? pad(d.getUTCDate()) + "/" : "") + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + "Z"; };
   const groups = [];
   for (const x of hits){
-    const names = [...new Set(subs.filter(q => q.wins.some(w => x.t < w.e && x.t + FLT_WIN > w.s)).map(q => q.name))];
+    let q = subs.filter(q => q.wins.some(w => x.t < w.e && x.t + FLT_WIN > w.s));
+    q = q.filter(a => !q.some(b => b !== a && (REP_COVERS[b.name] || []).includes(a.name)));
+    const names = [...new Set(q.map(repLab))];
     if (!names.length) continue;
     const k = names.join(" + "); let g = groups.find(y => y.k === k); if (!g){ g = {k, L: []}; groups.push(g); }
-    g.L.push(x.fl + " " + (x.est ? "~" : "") + hm(x));
+    g.L.push(x.fl);
   }
   if (!groups.length) return "";
-  const one = groups.length === 1 && subs.length === 1;
-  return groups.map(g => (one ? "" : g.k + ":\\n") + g.L.reduce((L, v, k) => { if (k % 2 === 0) L.push([]); L[L.length - 1].push(v); return L; }, []).map(q => q.join(", ")).join("\\n")).join("\\n");
+  const head = subs.length > 1;
+  const lines = L => L.reduce((A, v, k) => { if (k % 3 === 0) A.push([]); A[A.length - 1].push(v); return A; }, []).map(q => q.join(", ")).join(",\\n");
+  return groups.map(g => (head ? g.k + ":\\n" : "") + lines(g.L)).join("\\n");
 }
 /* «Só destinos com voos afetados»: deixa na linha só os alertas que apanham algum voo (condição, alerta e hora) */
 function repOnlyFltRow(r){
