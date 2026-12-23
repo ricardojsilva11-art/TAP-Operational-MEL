@@ -307,9 +307,7 @@ th.ap .dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--lin
 .rep-hidden{position:absolute!important;left:-9999px;width:10px!important;height:10px!important;min-height:0!important;opacity:0}
 .rep-win{display:inline-flex;align-items:center;gap:6px;font-size:14px}
 .rep-win{flex-wrap:wrap}
-.rw-days{display:inline-flex;gap:4px;margin:0 6px}
-.rw-days button{font:inherit;font-size:14px;padding:5px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink);cursor:pointer}
-.rw-days button[aria-pressed="true"]{background:var(--accent,#3aa6c4);border-color:transparent;color:var(--accent-ink);font-weight:600}
+.rep-win select{font:inherit;font-size:16px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink);cursor:pointer}
 .rep-win input{font:inherit;font-family:var(--f-mono);width:3.2em;text-align:center;font-size:16px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink)}
 .rep-win input[aria-invalid="true"]{border-color:#c62828}
 .flt-drop{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px dashed var(--line);border-radius:10px;padding:18px;cursor:pointer;background:var(--panel2);text-align:center}
@@ -2470,8 +2468,9 @@ function reportTable(){
   let cs = day0 + W.from * HOUR;
   if (cs > now) cs -= 24 * HOUR;
   if (now >= cs + dur) cs += 24 * HOUR;
-  if (repDay != null) cs = day0 + (repDay * 24 + W.from) * HOUR;   /* dia escolhido: 0 = hoje, 1 = amanhã (UTC) */
-  blocks.push({s: cs, e: cs + dur, ds: Math.max(cs, t0), name: "PERÍODO " + pad(W.from) + "Z-" + (W.to === 0 ? "24" : pad(W.to)) + "Z", custom: true});
+  let ce = cs + dur;
+  if (repDay){ cs = day0 + (repDay.s * 24 + W.from) * HOUR; ce = day0 + (repDay.e * 24 + (W.to || 24)) * HOUR; }   /* dias escolhidos (UTC) */
+  blocks.push({s: cs, e: ce, ds: Math.max(cs, t0), name: "PERÍODO " + pad(W.from) + "Z-" + (W.to === 0 ? "24" : pad(W.to)) + "Z", custom: true});
   const catSum = {}, icaos = new Set();
   for (const B of blocks){
     const groups = {};
@@ -2658,7 +2657,14 @@ function fmtWin(s, e){
 }
 /* separador escolhido no relatório: 0 = turno atual, 1 = seguinte, 2 = 24 H, 3 = faixa própria */
 let repBlk = -1; /* -1 = turno em curso */
-let repDay = null; /* faixa personalizada: null = automático (faixa em curso ou a seguinte), 0 = hoje, 1 = amanhã */
+let repDay = null; /* faixa personalizada: null = automático (faixa em curso ou a seguinte); {s, e} = dia do início e do fim (0 = hoje, 1 = amanhã, 2 = depois) */
+/* o fim fica sempre depois do início: ao mudar o fim recua o início; se não chegar, avança o fim */
+function fixRepDay(W, endFirst){
+  if (!repDay) return;
+  const bad = () => repDay.e * 24 + (W.to || 24) <= repDay.s * 24 + W.from;
+  if (endFirst) while (bad() && repDay.s > 0) repDay.s--;
+  while (bad()) repDay.e++;
+}
 function repWin(){ try { const w = JSON.parse(localStorage.getItem("tafmon.repwin") || "null"); if (w && w.from >= 0 && w.from < 24 && w.to >= 0 && w.to < 24) return w; } catch(e){} return {from: 6, to: 18}; }
 function setRepWin(w){ try { localStorage.setItem("tafmon.repwin", JSON.stringify(w)); } catch(e){} }
 function repTabSaved(){ try { const v = +localStorage.getItem("tafmon.reptab"); return v === 2 || v === 3 ? v : -1; } catch(e){ return -1; } }
@@ -2715,12 +2721,14 @@ function renderReport(){
   $("#repWin").hidden = repBlk !== 3;
   if (repBlk === 3 && !$("#repWinFrom")){
     /* dois campos curtos: funcionam no teclado numérico do telemóvel, que não tem espaço nem "-" */
-    $("#repWin").innerHTML = `Das <input id="repWinFrom" class="rw-h" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="Hora de início (UTC)">Z às <input id="repWinTo" class="rw-h" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="Hora de fim (UTC)">Z <span class="rw-days" id="repDays" role="group" aria-label="Dia (UTC)"></span> <span class="hint" id="repWinMsg">guardado neste browser</span>`;
+    $("#repWin").innerHTML = `Das <input id="repWinFrom" class="rw-h" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="Hora de início (UTC)">Z <select id="repDayS" class="rw-d" aria-label="Dia do início (UTC)"></select> às <input id="repWinTo" class="rw-h" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="Hora de fim (UTC)">Z <select id="repDayE" class="rw-d" aria-label="Dia do fim (UTC)"></select> <span class="hint" id="repWinMsg">guardado neste browser</span>`;
     $("#repWinFrom").value = pad(W.from); $("#repWinTo").value = W.to === 0 ? "24" : pad(W.to);
   }
   if (repBlk === 3){
-    const d = new Date(), day0 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()), sel = Math.floor((R.B.s - day0) / (24 * HOUR));
-    $("#repDays").innerHTML = ["Hoje", "Amanhã"].map((n, k) => `<button type="button" data-day="${k}" aria-pressed="${k === sel}">${n} ${pad(new Date(day0 + k * 24 * HOUR).getUTCDate())}</button>`).join("");
+    const d = new Date(), H24 = 24 * HOUR, day0 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    const ds = Math.floor((R.B.s - day0) / H24), de = Math.floor((R.B.e - HOUR - day0) / H24), nm = k => (k < 0 ? "ontem " : k === 0 ? "hoje " : k === 1 ? "amanhã " : "dia ") + pad(new Date(day0 + k * H24).getUTCDate());
+    const opts = (L, sel) => L.map(k => `<option value="${k}"${k === sel ? " selected" : ""}>${nm(k)}</option>`).join("");
+    $("#repDayS").innerHTML = opts(ds < 0 ? [ds, 0, 1] : [0, 1], ds); $("#repDayE").innerHTML = opts(de > 1 ? [0, 1, de] : [0, 1], de);
   }
   $("#repInfo").textContent = `${nR} ${nR === 1 ? "linha" : "linhas"} em ${nA} ${nA === 1 ? "aeroporto" : "aeroportos"} · uma linha por aeroporto (condições e alertas juntos), por zona (Portugal, Europa, América do Sul, América do Norte, África) e, em cada zona, por gravidade (LVO, trovoada, teto baixo/RVAC, neve/gelo, vento) · «Copiar» cola como tabela no Outlook e no Teams.`;
   $("#repVis").checked = !!repUI.onlyVis;
@@ -2741,15 +2749,18 @@ function applyWin(final){
     if (final || (fi.value.length === 2 && !okF) || (ti.value.length === 2 && !okT)) msg.textContent = "Início 00 a 23, fim 01 a 24";
     return;
   }
-  setRepWin({from: f, to: t % 24}); renderReport();
+  setRepWin({from: f, to: t % 24}); fixRepDay(repWin()); renderReport();
   fi.value = pad(f); ti.value = t === 0 || t === 24 ? "24" : pad(t);
   msg.textContent = "Faixa aplicada · guardada neste browser";
 }
-$("#repWin").addEventListener("click", e => { const b = e.target.closest("[data-day]"); if (!b) return; repDay = +b.dataset.day; renderReport(); });
 $("#repWin").addEventListener("input", e => {
   if (!e.target.classList.contains("rw-h")) return;
   if (e.target.id === "repWinFrom" && e.target.value.replace(/\D/g, "").length === 2) $("#repWinTo").select();
   applyWin(false);
+});
+$("#repWin").addEventListener("change", e => {
+  if (!e.target.classList.contains("rw-d")) return;
+  repDay = {s: +$("#repDayS").value, e: +$("#repDayE").value}; fixRepDay(repWin(), e.target.id === "repDayE"); renderReport();
 });
 $("#repWin").addEventListener("change", e => { if (e.target.classList.contains("rw-h")) applyWin(true); });
 $("#repWin").addEventListener("focusin", e => { if (e.target.classList.contains("rw-h")) e.target.select(); });

@@ -733,14 +733,22 @@ def test_relatorio_faixa_personalizada_escolhe_o_dia(browser, server, mock):
     f.click('#btnReport'); f.click('#repBlk [data-blk="3"]')
     f.fill('#repWinFrom', '00'); f.fill('#repWinTo', '24'); f.press('#repWinTo', 'Enter')
     assert f.evaluate("reportText().B.s") / 1000 == am - 86400      # automático: hoje
-    f.click('#repDays [data-day="1"]')
+    f.select_option('#repDayS', '1')                               # início amanhã: o fim acompanha
     assert f.evaluate("[reportText().B.s,reportText().B.e]") == [am * 1000, (am + 86400) * 1000]
-    assert f.get_attribute('#repDays [data-day="1"]', 'aria-pressed') == 'true'
+    assert f.input_value('#repDayE') == '1'
     c = f.evaluate("(()=>{const c=repCover(reportText().B),P=fltData().P.flights;return {n:c.n,no:c.no.map(x=>x.f.fl),eta:P.map(x=>[x.fl,x.eta])}})()")
     esperado = [fl for fl, e in c['eta'] if am * 1000 <= e < (am + 86400) * 1000]
     assert c['n'] == len(esperado)
     assert c['no'] == [fl for fl, e in c['eta'] if fl in esperado and e >= fim * 1000]
     if dict(c['eta'])['TP1351'] < fim * 1000:
         assert 'TP1351' in f.input_value('#repText')
+    # parte de hoje + parte de amanhã, mais de 24 h: hoje 18Z -> amanhã 22Z
+    B = lambda: f.evaluate("[reportText().B.s/1000,reportText().B.e/1000]")
+    f.select_option('#repDayS', '0'); f.fill('#repWinFrom', '18'); f.fill('#repWinTo', '22'); f.press('#repWinTo', 'Enter')
+    assert B() == [am - 6 * 3600, am + 22 * 3600]
+    f.select_option('#repDayE', '0')
+    assert B() == [am - 6 * 3600, am - 2 * 3600]
+    f.fill('#repWinTo', '06'); f.press('#repWinTo', 'Enter')       # fim antes do início: passa para amanhã
+    assert B() == [am - 6 * 3600, am + 6 * 3600]
     assert not errors
     ctx.close()
