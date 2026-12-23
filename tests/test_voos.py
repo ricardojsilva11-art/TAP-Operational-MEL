@@ -714,3 +714,33 @@ def test_lebb_no_relatorio_e_destinos_dos_voos(browser, server, mock):
     assert f.evaluate("typeof fltDstSet === 'function' && fltDstSet() instanceof Set")
     assert not errors
     ctx.close()
+
+
+def test_relatorio_faixa_personalizada_escolhe_o_dia(browser, server, mock):
+    """00-24Z com «Amanhã»: usa o dia seguinte (e não hoje), mostra os voos de amanhã e avisa dos que o TAF não cobre."""
+    ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
+    ctx.route(WORKER, _taf_json)
+    f = taf_frame(page)
+    now = time.time(); t0 = now // 3600 * 3600 - 3600; am = (now // 86400 + 1) * 86400
+    d = lambda t: time.strftime('%d%H%M', time.gmtime(t))
+    fim = t0 + 30 * 3600                                   # fim do TAF
+    ok = am + 600                                          # chega amanhã às ~00:10+ (voo de ~2h30), com TAF
+    lista = (f'TP1351 LHR LIS {d(ok)}\nTP1357 LHR LIS {d(max(fim, am) + 60)}')
+    f.evaluate("t=>localStorage.setItem('tafmon.voos',JSON.stringify({text:t,name:'l.pdf',at:Date.now()}))", lista)
+    page.evaluate("postTaf({type:'taf-refresh'})")
+    f.wait_for_function("rowsCache.some(r=>r.icao==='LPPT'&&r.T&&!r.T.error)", timeout=20000)
+    page.click('[data-nav="taf"]')
+    f.click('#btnReport'); f.click('#repBlk [data-blk="3"]')
+    f.fill('#repWinFrom', '00'); f.fill('#repWinTo', '24'); f.press('#repWinTo', 'Enter')
+    assert f.evaluate("reportText().B.s") / 1000 == am - 86400      # automático: hoje
+    f.click('#repDays [data-day="1"]')
+    assert f.evaluate("[reportText().B.s,reportText().B.e]") == [am * 1000, (am + 86400) * 1000]
+    assert f.get_attribute('#repDays [data-day="1"]', 'aria-pressed') == 'true'
+    c = f.evaluate("(()=>{const c=repCover(reportText().B),P=fltData().P.flights;return {n:c.n,no:c.no.map(x=>x.f.fl),eta:P.map(x=>[x.fl,x.eta])}})()")
+    esperado = [fl for fl, e in c['eta'] if am * 1000 <= e < (am + 86400) * 1000]
+    assert c['n'] == len(esperado)
+    assert c['no'] == [fl for fl, e in c['eta'] if fl in esperado and e >= fim * 1000]
+    if dict(c['eta'])['TP1351'] < fim * 1000:
+        assert 'TP1351' in f.input_value('#repText')
+    assert not errors
+    ctx.close()

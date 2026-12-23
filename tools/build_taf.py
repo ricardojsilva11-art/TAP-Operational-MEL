@@ -827,6 +827,21 @@ function fltData(){
    Só o número do voo, 4 por linha dentro da célula. */
 /* voos que chegam a um aeroporto numa lista de janelas: conta se a chegada (ETA, ou STA) até 1 h depois apanhar a janela */
 /* destinos dos voos carregados (entram no relatório mesmo que não estejam na lista de destinos) */
+/* cobertura do período escolhido: voos a chegar, voos afetados e voos cuja ETA fica depois do fim do TAF do destino
+   (sem previsão para essa hora: não é o mesmo que «sem alerta») */
+function repCover(B){
+  const C = fltData(); if (!C) return null;
+  const now = Date.now(), T = new Map(rowsCache.map(r => [r.icao, r.T]));
+  const F = C.P.flights.map(f => ({f, t: f.eta ?? f.sta})).filter(x => x.t != null && x.t > now && x.t >= B.s && x.t < B.e);
+  const hit = new Set(); for (const r of B.rows) for (const h of repFltHits(r.icao, r.wins)) hit.add(h.fl);
+  const no = F.filter(x => { const q = T.get(x.f.dst); return !q || q.error || !(q.to > x.t); }).sort((a, b) => a.t - b.t);
+  return {n: F.length, hit: hit.size, no};
+}
+function renderRepCover(B){
+  const el = $("#repCov"), c = repCover(B); el.hidden = !c; if (!c) return;
+  if (!c.n){ el.innerHTML = "<b>A lista carregada não tem voos a chegar neste período.</b>"; return; }
+  el.innerHTML = `Voos a chegar neste período: <b>${c.n}</b> · afetados: <b>${c.hit}</b>` + (c.no.length ? `<br><b>${c.no.length} ${c.no.length === 1 ? "voo" : "voos"} sem TAF para a hora de chegada</b> (rever quando sair novo TAF): ` + c.no.map(x => esc(`${x.f.fl} ${apIata(x.f.dst)} ${hmE(x.t, x.f.etaEst)}`)).join(", ") : "");
+}
 let _fDst = {t: null, s: new Set()};
 function fltDstSet(){   /* só a lista (parseFlights), sem calcular alertas: o relatório chama isto durante o cálculo */
   const st = fltStore.get(); if (!st || !st.text) return new Set();
@@ -883,7 +898,7 @@ s = rep(s, "  const B = (repBlk === -1 ? T.blocks.find(b => b.cur) : T.blocks[re
         "  const onlyFlt = !!(repUI.onlyFlt && fltData()); if (onlyFlt) B = Object.assign({}, B, {rows: B.rows.map(repOnlyFltRow).filter(Boolean)});")
 s = rep(s, ' : "TURNO " + B.name} · ${fz(B.s)}-${fz(B.e)}`;', ' : "TURNO " + B.name} · ${fz(B.s)}-${fz(B.e)}${onlyFlt ? " · SÓ VOOS AFETADOS" : ""}`;')
 s = rep(s, ': "Sem alertas neste período.";', ': onlyFlt ? "Nenhum destino com voos afetados neste período." : "Sem alertas neste período.";')
-s = rep(s, '  $("#repVis").checked = !!repUI.onlyVis;\n}', '  $("#repVis").checked = !!repUI.onlyVis;\n  $("#repFltLab").hidden = !fltData(); $("#repFlt").checked = !!repUI.onlyFlt;\n  $("#repColLab").hidden = !fltData(); $("#repCol").checked = !repUI.noFltCol;\n}')
+s = rep(s, '  $("#repVis").checked = !!repUI.onlyVis;\n}', '  $("#repVis").checked = !!repUI.onlyVis;\n  $("#repFltLab").hidden = !fltData(); $("#repFlt").checked = !!repUI.onlyFlt;\n  $("#repColLab").hidden = !fltData(); $("#repCol").checked = !repUI.noFltCol;\n  renderRepCover(R.B);\n}')
 s = rep(s, '$("#repVis").addEventListener("change", e => { repUI.onlyVis = e.target.checked; saveRep(); renderReport(); });',
         '$("#repVis").addEventListener("change", e => { repUI.onlyVis = e.target.checked; saveRep(); renderReport(); });\n$("#repFlt").addEventListener("change", e => { repUI.onlyFlt = e.target.checked; saveRep(); renderReport(); });\n$("#repCol").addEventListener("change", e => { repUI.noFltCol = !e.target.checked; saveRep(); renderReport(); });')
 
