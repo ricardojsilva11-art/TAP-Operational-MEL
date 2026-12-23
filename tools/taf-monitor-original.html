@@ -715,7 +715,7 @@ const iataOf = ic => (AIRPORTS[ic] || [])[0] || "";
 const nameOf = ic => (AIRPORTS[ic] || [])[1] || "";
 const icIata = ic => iataOf(ic) ? ic + "/" + iataOf(ic) : ic;
 /* aeroportos do relatório (por esta ordem) */
-const DEFAULT_REP_ICAO = `LPPT LPFR LPPR LPMA LPPS LPLA LPPD LPAZ LEVC LEBL LEMD LEZL LEMG GCLP GCTS GCXO LFBO LFLL LFML LFMN LFPO LIMC LIPZ LIPE LIRF LIRQ LIRN LSGG LSZH EIDW EGCC EGLL EGKK EBBR EHAM ELLX EDDH EDDB EDDL EDDF EDDM LKPR EPWA LOWW EKCH ESSA LLBG LGAV ENGM GMMN GMMX GVAC GVNP GVSV GVBA GOBD GGOV DGAA SBFZ SBSG SBCT SBSV SBRF SBBE SBBR SBCF SBGR SBGL SBPA SVMI SVVA TFFR KEWR KJFK KMIA KORD KBOS KIAD KSFO KLAX CYYZ CYUL FNLU FQMA`;
+const DEFAULT_REP_ICAO = `LPPT LPFR LPPR LPMA LPPS LPLA LPPD LPAZ LEVC LEBL LEMD LEZL LEMG LEBB GCLP GCTS GCXO LFBO LFLL LFML LFMN LFPO LIMC LIPZ LIPE LIRF LIRQ LIRN LSGG LSZH EIDW EGCC EGLL EGKK EBBR EHAM ELLX EDDH EDDB EDDL EDDF EDDM LKPR EPWA LOWW EKCH ESSA LLBG LGAV ENGM GMMN GMMX GVAC GVNP GVSV GVBA GOBD GGOV DGAA SBFZ SBSG SBCT SBSV SBRF SBBE SBBR SBCF SBGR SBGL SBPA SVMI SVVA TFFR KEWR KJFK KMIA KORD KBOS KIAD KSFO KLAX CYYZ CYUL FNLU FQMA`;
 /* aeroportos acrescentados na versão 2 da lista: juntam-se às listas já guardadas */
 const ADDED_V2 = `DAAG GMFO GMMN GMMX GMAD GMML DAAT DAUG
 DRRN DFFD DNKN GUCY GVAC GVNP GVSV GOBD GBYD GGOV
@@ -765,7 +765,7 @@ const PHEN = [
   {k: "PO", label: "PO", codes: ["PO"], off: true}
 ];
 /* destinos; os alternativos são os da lista própria ou, se estiver vazia, os restantes da grelha */
-const DEFAULT_DEST_ICAO = `LPPT LPFR LPPR LPMA LPPS LPLA LPPD LPAZ LEVC LEBL LEMD LEZL LEMG GCLP GCTS GCXO LFBO LFLL LFML LFMN LFPO LIMC LIPZ LIPE LIRF LIRQ LIRN LSGG LSZH EIDW EGCC EGLL EGKK EBBR EHAM ELLX EDDH EDDB EDDL EDDF EDDM LKPR EPWA LOWW EKCH ESSA ENGM LLBG LGAV GMMN GMMX GVAC GVNP GVSV GVBA GOBD GGOV FPST DGAA SBFZ SBSG SBCT SBSV SBRF SBBE SBBR SBCF SBGR SBGL SBPA SBMO SVMI SVVA TFFR KEWR KJFK KMIA KORD KBOS KIAD KSFO KLAX CYYZ CYUL FNLU FQMA FNBJ KMCO SBSL SBFL`;
+const DEFAULT_DEST_ICAO = `LPPT LPFR LPPR LPMA LPPS LPLA LPPD LPAZ LEVC LEBL LEMD LEZL LEMG LEBB GCLP GCTS GCXO LFBO LFLL LFML LFMN LFPO LIMC LIPZ LIPE LIRF LIRQ LIRN LSGG LSZH EIDW EGCC EGLL EGKK EBBR EHAM ELLX EDDH EDDB EDDL EDDF EDDM LKPR EPWA LOWW EKCH ESSA ENGM LLBG LGAV GMMN GMMX GVAC GVNP GVSV GVBA GOBD GGOV FPST DGAA SBFZ SBSG SBCT SBSV SBRF SBBE SBBR SBCF SBGR SBGL SBPA SBMO SVMI SVVA TFFR KEWR KJFK KMIA KORD KBOS KIAD KSFO KLAX CYYZ CYUL FNLU FQMA FNBJ KMCO SBSL SBFL`;
 const DEFAULTS = {destV: 3, listV: 8, repIcao: DEFAULT_REP_ICAO, destIcao: DEFAULT_DEST_ICAO, altIcao: "", phenV: 2, mode: PRESET_WORKER ? "live" : "sample", worker: PRESET_WORKER, icao: DEFAULT_ICAO, vis: 850, cig: 250, cig2: 400, wind: 30, windV: 2, phen: PHEN.filter(p => !p.off).map(p => p.k), intensity: true, hours: 30, refresh: 5};
 
 const store = {
@@ -2157,10 +2157,11 @@ function reportItems(){
   const items = [];
   const repL = repIcaoList(), repSet = repL.length ? new Set(repL) : null;
   const repIdx = ic => { const i = repL.indexOf(ic); return i < 0 ? 9999 : i; };
+  let fDst = new Set(); try { if (typeof fltDstSet === "function") fDst = fltDstSet(); } catch(e){}
   for (const r of rows){
     if (!r.T || r.T.error) continue;
     if (repUI.onlyVis && visibleIcaos && !visibleIcaos.has(r.icao)) continue;
-    if (repSet && !repSet.has(r.icao)) continue;
+    if (repSet && !repSet.has(r.icao) && !fDst.has(r.icao)) continue;   /* + destinos dos voos carregados */
     const open = {};
     r.res.forEach((x, k) => {
       const seen = new Set();

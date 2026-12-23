@@ -848,7 +848,7 @@ const iataOf = ic => (AIRPORTS[ic] || [])[0] || "";
 const nameOf = ic => (AIRPORTS[ic] || [])[1] || "";
 const icIata = ic => iataOf(ic) ? ic + "/" + iataOf(ic) : ic;
 /* aeroportos do relatório (por esta ordem) */
-const DEFAULT_REP_ICAO = `LPPT LPFR LPPR LPMA LPPS LPLA LPPD LPAZ LEVC LEBL LEMD LEZL LEMG GCLP GCTS GCXO LFBO LFLL LFML LFMN LFPO LIMC LIPZ LIPE LIRF LIRQ LIRN LSGG LSZH EIDW EGCC EGLL EGKK EBBR EHAM ELLX EDDH EDDB EDDL EDDF EDDM LKPR EPWA LOWW EKCH ESSA LLBG LGAV ENGM GMMN GMMX GVAC GVNP GVSV GVBA GOBD GGOV DGAA SBFZ SBSG SBCT SBSV SBRF SBBE SBBR SBCF SBGR SBGL SBPA SVMI SVVA TFFR KEWR KJFK KMIA KORD KBOS KIAD KSFO KLAX CYYZ CYUL FNLU FQMA`;
+const DEFAULT_REP_ICAO = `LPPT LPFR LPPR LPMA LPPS LPLA LPPD LPAZ LEVC LEBL LEMD LEZL LEMG LEBB GCLP GCTS GCXO LFBO LFLL LFML LFMN LFPO LIMC LIPZ LIPE LIRF LIRQ LIRN LSGG LSZH EIDW EGCC EGLL EGKK EBBR EHAM ELLX EDDH EDDB EDDL EDDF EDDM LKPR EPWA LOWW EKCH ESSA LLBG LGAV ENGM GMMN GMMX GVAC GVNP GVSV GVBA GOBD GGOV DGAA SBFZ SBSG SBCT SBSV SBRF SBBE SBBR SBCF SBGR SBGL SBPA SVMI SVVA TFFR KEWR KJFK KMIA KORD KBOS KIAD KSFO KLAX CYYZ CYUL FNLU FQMA`;
 /* aeroportos acrescentados na versão 2 da lista: juntam-se às listas já guardadas */
 const ADDED_V2 = `DAAG GMFO GMMN GMMX GMAD GMML DAAT DAUG
 DRRN DFFD DNKN GUCY GVAC GVNP GVSV GOBD GBYD GGOV
@@ -898,7 +898,7 @@ const PHEN = [
   {k: "PO", label: "PO", codes: ["PO"], off: true}
 ];
 /* destinos; os alternativos são os da lista própria ou, se estiver vazia, os restantes da grelha */
-const DEFAULT_DEST_ICAO = `LPPT LPFR LPPR LPMA LPPS LPLA LPPD LPAZ LEVC LEBL LEMD LEZL LEMG GCLP GCTS GCXO LFBO LFLL LFML LFMN LFPO LIMC LIPZ LIPE LIRF LIRQ LIRN LSGG LSZH EIDW EGCC EGLL EGKK EBBR EHAM ELLX EDDH EDDB EDDL EDDF EDDM LKPR EPWA LOWW EKCH ESSA ENGM LLBG LGAV GMMN GMMX GVAC GVNP GVSV GVBA GOBD GGOV FPST DGAA SBFZ SBSG SBCT SBSV SBRF SBBE SBBR SBCF SBGR SBGL SBPA SBMO SVMI SVVA TFFR KEWR KJFK KMIA KORD KBOS KIAD KSFO KLAX CYYZ CYUL FNLU FQMA FNBJ KMCO SBSL SBFL`;
+const DEFAULT_DEST_ICAO = `LPPT LPFR LPPR LPMA LPPS LPLA LPPD LPAZ LEVC LEBL LEMD LEZL LEMG LEBB GCLP GCTS GCXO LFBO LFLL LFML LFMN LFPO LIMC LIPZ LIPE LIRF LIRQ LIRN LSGG LSZH EIDW EGCC EGLL EGKK EBBR EHAM ELLX EDDH EDDB EDDL EDDF EDDM LKPR EPWA LOWW EKCH ESSA ENGM LLBG LGAV GMMN GMMX GVAC GVNP GVSV GVBA GOBD GGOV FPST DGAA SBFZ SBSG SBCT SBSV SBRF SBBE SBBR SBCF SBGR SBGL SBPA SBMO SVMI SVVA TFFR KEWR KJFK KMIA KORD KBOS KIAD KSFO KLAX CYYZ CYUL FNLU FQMA FNBJ KMCO SBSL SBFL`;
 const DEFAULTS = {destV: 3, listV: 8, repIcao: DEFAULT_REP_ICAO, destIcao: DEFAULT_DEST_ICAO, altIcao: "", phenV: 2, mode: PRESET_WORKER ? "live" : "sample", worker: PRESET_WORKER, icao: DEFAULT_ICAO, vis: 850, cig: 250, cig2: 400, wind: 35, windV: 3, phen: PHEN.filter(p => !p.off).map(p => p.k), intensity: true, hours: 30, refresh: 2};
 
 const store = {
@@ -2332,10 +2332,11 @@ function reportItems(){
   const items = [];
   const repL = repIcaoList(), repSet = repL.length ? new Set(repL) : null;
   const repIdx = ic => { const i = repL.indexOf(ic); return i < 0 ? 9999 : i; };
+  let fDst = new Set(); try { if (typeof fltDstSet === "function") fDst = fltDstSet(); } catch(e){}
   for (const r of rows){
     if (!r.T || r.T.error) continue;
     if (repUI.onlyVis && visibleIcaos && !visibleIcaos.has(r.icao)) continue;
-    if (repSet && !repSet.has(r.icao)) continue;
+    if (repSet && !repSet.has(r.icao) && !fDst.has(r.icao)) continue;   /* + destinos dos voos carregados */
     const open = {};
     r.res.forEach((x, k) => {
       const seen = new Set();
@@ -2580,6 +2581,13 @@ function fltData(){
    da ETA até 1 h depois) apanhar o período do alerta dentro do turno, das 24 H ou da faixa Personalizada.
    Só o número do voo, 4 por linha dentro da célula. */
 /* voos que chegam a um aeroporto numa lista de janelas: conta se a chegada (ETA, ou STA) até 1 h depois apanhar a janela */
+/* destinos dos voos carregados (entram no relatório mesmo que não estejam na lista de destinos) */
+let _fDst = {t: null, s: new Set()};
+function fltDstSet(){   /* só a lista (parseFlights), sem calcular alertas: o relatório chama isto durante o cálculo */
+  const st = fltStore.get(); if (!st || !st.text) return new Set();
+  if (_fDst.t !== st.text){ let s = new Set(); try { s = new Set(parseFlights(st.text).flights.map(f => f.dst)); } catch(e){} _fDst = {t: st.text, s}; }
+  return _fDst.s;
+}
 function repFltHits(icao, wins){
   const C = fltData(); if (!C) return [];
   const seen = new Set();

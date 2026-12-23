@@ -826,6 +826,13 @@ function fltData(){
    da ETA até 1 h depois) apanhar o período do alerta dentro do turno, das 24 H ou da faixa Personalizada.
    Só o número do voo, 4 por linha dentro da célula. */
 /* voos que chegam a um aeroporto numa lista de janelas: conta se a chegada (ETA, ou STA) até 1 h depois apanhar a janela */
+/* destinos dos voos carregados (entram no relatório mesmo que não estejam na lista de destinos) */
+let _fDst = {t: null, s: new Set()};
+function fltDstSet(){   /* só a lista (parseFlights), sem calcular alertas: o relatório chama isto durante o cálculo */
+  const st = fltStore.get(); if (!st || !st.text) return new Set();
+  if (_fDst.t !== st.text){ let s = new Set(); try { s = new Set(parseFlights(st.text).flights.map(f => f.dst)); } catch(e){} _fDst = {t: st.text, s}; }
+  return _fDst.s;
+}
 function repFltHits(icao, wins){
   const C = fltData(); if (!C) return [];
   const seen = new Set();

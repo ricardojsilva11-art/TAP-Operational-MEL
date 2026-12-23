@@ -705,3 +705,12 @@ def test_relatorio_voo_so_com_a_condicao_mais_limitativa(browser, server, mock):
     assert out == ['TP828 BELOW MINIMA', 'TP828 RVAC + GUST', 'TP828 BELOW MINIMA\nTP830 RVAC']
     assert not errors
     ctx.close()
+
+
+def test_lebb_no_relatorio_e_destinos_dos_voos(browser, server, mock):
+    ctx, page, errors = open_app(browser, server, mock, logged_in(), view='portal')
+    f = taf_frame(page)
+    assert f.evaluate("DEFAULT_DEST_ICAO.split(/\\s+/).includes('LEBB') && DEFAULT_REP_ICAO.split(/\\s+/).includes('LEBB')")
+    assert f.evaluate("typeof fltDstSet === 'function' && fltDstSet() instanceof Set")
+    assert not errors
+    ctx.close()
